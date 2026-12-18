@@ -5,32 +5,84 @@ unit uAuthMiddleware;
 interface
 
 uses
-  SysUtils, Horse, uLogger, uErrorMiddleware;
+  SysUtils, Horse, uConfig, uLogger, uJsonUtils, uErrorMiddleware, uJwtService;
 
-(*
-  Estrutura preparada para autenticacao JWT Bearer.
-  IMPORTANTE: NAO implementa validacao real de JWT nesta etapa.
-  TODO:
-    1. Ler cabecalho Authorization: Bearer <token>.
-    2. Validar assinatura HS256 usando ConfigApi.JwtSegredo e expiracao.
-    3. Popular contexto do usuario autenticado ou responder 401 caso invalido.
-*)
 procedure AuthMiddleware(Req: THorseRequest; Res: THorseResponse; Next: TNextProc);
+function ObterUsuarioAutenticado(Req: THorseRequest): TContextoUsuario;
 
 implementation
 
+function ObterUsuarioAutenticado(Req: THorseRequest): TContextoUsuario;
+begin
+  Result := nil;
+  if Assigned(Req) then
+    Result := Req.Session<TContextoUsuario>;
+end;
+
 procedure AuthMiddleware(Req: THorseRequest; Res: THorseResponse; Next: TNextProc);
 var
-  CorrelationId: string;
-  TemBearer: Boolean;
+  CorrelationId, AuthHeader, Token, CodigoErro: string;
+  Validacao: TResultadoValidacaoJwt;
+  Contexto: TContextoUsuario;
 begin
   CorrelationId := ObterCorrelationId(Req);
-  TemBearer := Pos('Bearer ', Req.Headers['Authorization']) = 1;
+  AuthHeader := Trim(Req.Headers['Authorization']);
 
-  if TemBearer then
-    TLogger.Debug('AuthMiddleware: cabecalho Bearer detectado (validacao JWT pendente).', CorrelationId)
-  else
-    TLogger.Debug('AuthMiddleware: requisicao sem token (validacao JWT ainda nao ativada).', CorrelationId);
+  if AuthHeader = '' then
+  begin
+    TLogger.Aviso('AuthMiddleware: cabecalho Authorization ausente.', CorrelationId);
+    EnviarJson(Res, 401, CriarRespostaErro('TOKEN_AUSENTE', 'Token de autenticacao nao informado.', CorrelationId));
+    raise EHorseCallbackInterrupted.Create;
+  end;
+
+  if (Length(AuthHeader) <= 7) or (not SameText(Copy(AuthHeader, 1, 7), 'Bearer ')) then
+  begin
+    TLogger.Aviso('AuthMiddleware: esquema de autenticacao invalido (esperado Bearer).', CorrelationId);
+    EnviarJson(Res, 401, CriarRespostaErro('TOKEN_INVALIDO', 'Esquema de autenticacao invalido.', CorrelationId));
+    raise EHorseCallbackInterrupted.Create;
+  end;
+
+  Token := Trim(Copy(AuthHeader, 8, MaxInt));
+  if Token = '' then
+  begin
+    TLogger.Aviso('AuthMiddleware: token Bearer vazio.', CorrelationId);
+    EnviarJson(Res, 401, CriarRespostaErro('TOKEN_AUSENTE', 'Token de autenticacao vazio.', CorrelationId));
+    raise EHorseCallbackInterrupted.Create;
+  end;
+
+  Validacao := TJwtService.ValidarToken(Token, ConfigApi.JwtSegredo);
+  if not Validacao.Valido then
+  begin
+    if Validacao.Status = jwtSegredoNaoConfigurado then
+    begin
+      TLogger.Erro('AuthMiddleware: ' + Validacao.MensagemErro, CorrelationId);
+      EnviarJson(Res, 500, CriarRespostaErro('CONFIGURACAO_JWT_INVALIDA',
+        'Autenticacao indisponivel por configuracao incompleta.', CorrelationId));
+      raise EHorseCallbackInterrupted.Create;
+    end;
+
+    if Validacao.Status = jwtExpirado then
+      CodigoErro := 'TOKEN_EXPIRADO'
+    else
+      CodigoErro := 'TOKEN_INVALIDO';
+
+    TLogger.Aviso('AuthMiddleware: rejeitado (' + CodigoErro + '): ' + Validacao.MensagemErro, CorrelationId);
+    EnviarJson(Res, 401, CriarRespostaErro(CodigoErro, Validacao.MensagemErro, CorrelationId));
+    raise EHorseCallbackInterrupted.Create;
+  end;
+
+  Contexto := TContextoUsuario.Create;
+  Contexto.CodigoUsuario := Validacao.Dados.CodigoUsuario;
+  Contexto.Nome := Validacao.Dados.Nome;
+  Contexto.Loja := Validacao.Dados.Loja;
+  Contexto.Jti := Validacao.Dados.Jti;
+  Contexto.ExpiraEm := Validacao.Dados.ExpiraEm;
+
+  // AOwnsSession = True garante liberacao automatica ao fim da requisicao
+  Req.Session(Contexto, True);
+
+  TLogger.Debug(Format('AuthMiddleware: usuario %d autenticado (loja=%d).',
+    [Contexto.CodigoUsuario, Contexto.Loja]), CorrelationId);
 
   Next;
 end;

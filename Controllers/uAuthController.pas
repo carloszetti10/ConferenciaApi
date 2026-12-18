@@ -5,7 +5,7 @@ unit uAuthController;
 interface
 
 uses
-  fpjson, Horse, uAuthDTO, uAuthService, uJsonUtils, uErrorMiddleware;
+  SysUtils, fpjson, Horse, uAuthDTO, uAuthService, uJsonUtils, uErrorMiddleware;
 
 procedure PostLogin(Req: THorseRequest; Res: THorseResponse);
 
@@ -13,22 +13,53 @@ implementation
 
 procedure PostLogin(Req: THorseRequest; Res: THorseResponse);
 var
-  Service: TAuthService;
+  JsonBody: TJSONObject;
   Dto: TLoginRequestDTO;
+  Service: TAuthService;
+  Resultado: TResultadoAutenticacao;
   CorrelationId: string;
 begin
   CorrelationId := ObterCorrelationId(Req);
   Dto.Usuario := '';
   Dto.Senha := '';
+  Dto.CodLoja := 0;
+
+  try
+    JsonBody := LerJsonCorpo(Req);
+  except
+    on E: Exception do
+    begin
+      EnviarJson(Res, 400, CriarRespostaErro('JSON_INVALIDO', E.Message, CorrelationId));
+      Exit;
+    end;
+  end;
+
+  if JsonBody = nil then
+  begin
+    EnviarJson(Res, 400, CriarRespostaErro('DADOS_INVALIDOS', 'Corpo JSON obrigatorio.', CorrelationId));
+    Exit;
+  end;
+
+  try
+    Dto.Usuario := JsonBody.Get('usuario', '');
+    Dto.Senha := JsonBody.Get('senha', '');
+    Dto.CodLoja := JsonBody.Get('codLoja', 0);
+  finally
+    JsonBody.Free;
+  end;
 
   Service := TAuthService.Create;
   try
-    Service.Autenticar(Dto, CorrelationId);
+    Resultado := Service.Autenticar(Dto, CorrelationId);
   finally
     Service.Free;
   end;
 
-  EnviarJson(Res, 501, CriarRespostaErro('NAO_IMPLEMENTADO', 'Endpoint de autenticacao ainda nao implementado.', CorrelationId));
+  if Resultado.Sucesso then
+    EnviarJson(Res, Resultado.HttpStatus, LoginResponseParaJson(Resultado.Resposta))
+  else
+    EnviarJson(Res, Resultado.HttpStatus,
+      CriarRespostaErro(Resultado.CodigoErro, Resultado.MensagemErro, CorrelationId));
 end;
 
 end.

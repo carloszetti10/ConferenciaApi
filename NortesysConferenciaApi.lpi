@@ -149,6 +149,14 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="Security\uJwtService.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Security\uPermissoes.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="Infrastructure\uConfig.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
@@ -194,7 +202,7 @@
     </Target>
     <SearchPaths>
       <IncludeFiles Value="$(ProjOutDir);libs\horse\src;libs\zeoslib\src"/>
-      <OtherUnitFiles Value="Controllers;Services;Repositories;Models;DTOs;Middleware;Infrastructure;Utils;libs\horse\src;libs\horse-cors\src;libs\zeoslib\src\component;libs\zeoslib\src\core;libs\zeoslib\src\dbc;libs\zeoslib\src\parsesql;libs\zeoslib\src\plain"/>
+      <OtherUnitFiles Value="Controllers;Services;Repositories;Models;DTOs;Middleware;Security;Infrastructure;Utils;libs\horse\src;libs\horse-cors\src;libs\zeoslib\src\component;libs\zeoslib\src\core;libs\zeoslib\src\dbc;libs\zeoslib\src\parsesql;libs\zeoslib\src\plain"/>
       <UnitOutputDirectory Value="lib\$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <Parsing>

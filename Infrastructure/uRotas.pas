@@ -137,7 +137,8 @@ begin
   THorse.Get('/api/v1/health', GetHealth);
 
   // Rota didatica de fluxo completo (Middleware -> Controller -> Service -> Repository -> Banco -> Logs)
-  THorse.Get('/api/v1/teste-fluxo', [AuthMiddleware, PermissaoMiddleware], GetTesteFluxo);
+  // Exige permissao explicita para nenhuma rota protegida ficar sem controle de acesso
+  THorse.Get('/api/v1/teste-fluxo', [AuthMiddleware, PermissaoConferenciaVisualizar], GetTesteFluxo);
 
   // Rota controlada para teste de excecao global (APENAS em desenvolvimento).
   // Exige Config.ini presente com AMBIENTE=DESENVOLVIMENTO: sem Config.ini (valores padrao)
@@ -148,12 +149,14 @@ begin
     TLogger.Aviso('Rota de diagnostico /api/v1/teste-erro HABILITADA (AMBIENTE=DESENVOLVIMENTO).');
   end;
 
-  // Rotas planejadas (esqueleto - retornam 501 NAO_IMPLEMENTADO)
+  // Rota publica de autenticacao (emissao de JWT)
   THorse.Post('/api/v1/auth/login', PostLogin);
-  THorse.Get('/api/v1/produtos/:codigoBarras', [AuthMiddleware, PermissaoMiddleware], GetProdutoPorCodigoBarras);
-  THorse.Get('/api/v1/enderecos/:id', [AuthMiddleware, PermissaoMiddleware], GetEndereco);
-  THorse.Get('/api/v1/notas-fiscais/pendentes', [AuthMiddleware, PermissaoMiddleware], GetNotasPendentes);
-  THorse.Post('/api/v1/conferencias/iniciar', [AuthMiddleware, PermissaoMiddleware], PostIniciarConferencia);
+
+  // Rotas protegidas (AuthMiddleware -> PermissaoMiddleware -> Controller)
+  THorse.Get('/api/v1/produtos/:codigoBarras', [AuthMiddleware, PermissaoConferenciaVisualizar], GetProdutoPorCodigoBarras);
+  THorse.Get('/api/v1/enderecos/:id', [AuthMiddleware, PermissaoConferenciaVisualizar], GetEndereco);
+  THorse.Get('/api/v1/notas-fiscais/pendentes', [AuthMiddleware, PermissaoConferenciaVisualizar], GetNotasPendentes);
+  THorse.Post('/api/v1/conferencias/iniciar', [AuthMiddleware, PermissaoConferenciaIniciar], PostIniciarConferencia);
 
   // Fallback 404
   THorse.All('/*', RotaNaoEncontrada);

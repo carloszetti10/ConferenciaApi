@@ -24,6 +24,8 @@ type
     LogDiretorio: string;
     LogNivel: string;
     JwtSegredo: string;
+    JwtExpiracaoSegundos: Integer;
+    JwtRefreshExpiracaoSegundos: Integer;
   end;
 
 var
@@ -102,6 +104,8 @@ begin
   ConfigApi.LogDiretorio := PastaExe + 'Logs';
   ConfigApi.LogNivel := 'DEBUG';
   ConfigApi.JwtSegredo := '';
+  ConfigApi.JwtExpiracaoSegundos := 3600;
+  ConfigApi.JwtRefreshExpiracaoSegundos := 604800;
 
   if not ConfigApi.ConfigEncontrado then
   begin
@@ -141,6 +145,18 @@ begin
       ConfigApi.LogNivel := UpperCase(Trim(Ini.ReadString('LOG', 'NIVEL', 'DEBUG')));
 
       ConfigApi.JwtSegredo := Ini.ReadString('JWT', 'SEGREDO', '');
+      ConfigApi.JwtExpiracaoSegundos := Ini.ReadInteger('JWT', 'EXPIRACAO_SEGUNDOS', 3600);
+      if ConfigApi.JwtExpiracaoSegundos <= 0 then
+      begin
+        AdicionarErro('[JWT] EXPIRACAO_SEGUNDOS invalida no ' + NOME_ARQUIVO_CONFIG + '; usando padrao 3600.');
+        ConfigApi.JwtExpiracaoSegundos := 3600;
+      end;
+      ConfigApi.JwtRefreshExpiracaoSegundos := Ini.ReadInteger('JWT', 'REFRESH_EXPIRACAO_SEGUNDOS', 604800);
+      if ConfigApi.JwtRefreshExpiracaoSegundos <= 0 then
+      begin
+        AdicionarErro('[JWT] REFRESH_EXPIRACAO_SEGUNDOS invalida no ' + NOME_ARQUIVO_CONFIG + '; usando padrao 604800.');
+        ConfigApi.JwtRefreshExpiracaoSegundos := 604800;
+      end;
     finally
       Ini.Free;
     end;
