@@ -1,0 +1,9 @@
+[submodule "libs/horse"]
+	path = libs/horse
+	url = https://github.com/HashLoad/horse.git
+[submodule "libs/horse-cors"]
+	path = libs/horse-cors
+	url = https://github.com/HashLoad/horse-cors.git
+[submodule "libs/zeoslib"]
+	path = libs/zeoslib
+	url = https://github.com/marsupilami79/zeoslib.git

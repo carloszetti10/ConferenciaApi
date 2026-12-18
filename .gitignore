@@ -1,0 +1,21 @@
+# Binarios e arquivos compilados
+bin/
+lib/
+*.exe
+*.dll
+*.o
+*.ppu
+*.or
+*.res
+*.compiled
+*.bak
+*.trc
+backup/
+
+# Logs e configuracoes locais (nunca versionar credenciais reais)
+Logs/
+Config.ini
+Config/Config.ini
+
+# Arquivos de sessao local do Lazarus
+*.lps

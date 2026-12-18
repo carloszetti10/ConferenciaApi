@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <!-- Swagger UI 5.18.2 servido localmente (ver Documentation/swagger-ui/README.md). Nenhum CDN e utilizado. -->
+  <title>Nortesys Conferencia API - Swagger UI</title>
+  <link rel="stylesheet" href="/swagger/swagger-ui.css">
+  <style>
+    html { box-sizing: border-box; overflow-y: scroll; }
+    *, *:before, *:after { box-sizing: inherit; }
+    body { margin: 0; background: #fafafa; }
+  </style>
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="/swagger/swagger-ui-bundle.js"></script>
+  <script>
+    window.onload = function () {
+      window.ui = SwaggerUIBundle({
+        url: '/api-docs/openapi.json',
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        persistAuthorization: true,
+        // Desativa o badge do validador online (validator.swagger.io): /swagger nao faz nenhuma requisicao externa
+        validatorUrl: null,
+        presets: [
+          SwaggerUIBundle.presets.apis
+        ]
+      });
+    };
+  </script>
+</body>
+</html>

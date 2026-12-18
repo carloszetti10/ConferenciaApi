@@ -1,0 +1,188 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Nortesys Gestao de Estoque Mobile - API",
+    "version": "1.0.0",
+    "description": "Estrutura inicial (infraestrutura) da API REST da Nortesys Gestao de Estoque Mobile em Lazarus/Free Pascal + Horse + ZeosLib. Endpoints marcados como [NAO IMPLEMENTADO] retornam HTTP 501."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:9000",
+      "description": "Ambiente de Desenvolvimento Local"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Autenticacao JWT Bearer (estrutura preparada; validacao real sera implementada posteriormente)."
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": ["Infraestrutura"],
+        "summary": "Verifica se a API esta online",
+        "description": "Rota publica funcional para healthcheck basico da aplicacao.",
+        "responses": {
+          "200": {
+            "description": "API funcionando",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "ok",
+                  "mensagem": "API funcionando"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teste-fluxo": {
+      "get": {
+        "tags": ["Infraestrutura"],
+        "summary": "Rota didatica de fluxo completo (Middleware + Logs + Banco)",
+        "description": "Executa todo o encadeamento da arquitetura: ErrorMiddleware -> AuthMiddleware -> PermissaoMiddleware -> Controller -> Service -> Repository (ZeosLib SELECT 1) -> Logger.",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Fluxo executado com sucesso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": true,
+                  "mensagem": "Fluxo completo executado com sucesso.",
+                  "correlationId": "a1b2c3d4-...",
+                  "etapasExecutadas": [
+                    "1. uErrorMiddleware",
+                    "2. uAuthMiddleware",
+                    "3. uPermissaoMiddleware",
+                    "4. uTesteFluxoController",
+                    "5. uTesteFluxoService",
+                    "6. uTesteFluxoRepository",
+                    "7. uLogger"
+                  ],
+                  "banco": {
+                    "conectado": false,
+                    "mensagem": "Banco indisponivel ou nao configurado"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["Autenticacao (Planejado)"],
+        "summary": "[NAO IMPLEMENTADO] Autenticacao de usuario",
+        "description": "Rota reservada para autenticacao futura. Atualmente retorna 501 NAO_IMPLEMENTADO.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "usuario": "string",
+                "senha": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "501": {
+            "description": "Endpoint ainda nao implementado",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": false,
+                  "codigo": "NAO_IMPLEMENTADO",
+                  "mensagem": "Endpoint de autenticacao ainda nao implementado.",
+                  "correlationId": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/produtos/{codigoBarras}": {
+      "get": {
+        "tags": ["Produtos (Planejado)"],
+        "summary": "[NAO IMPLEMENTADO] Consulta produto por codigo de barras",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "codigoBarras",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "501": {
+            "description": "Endpoint ainda nao implementado"
+          }
+        }
+      }
+    },
+    "/api/v1/enderecos/{id}": {
+      "get": {
+        "tags": ["Enderecos (Planejado)"],
+        "summary": "[NAO IMPLEMENTADO] Consulta endereco de estoque",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "501": {
+            "description": "Endpoint ainda nao implementado"
+          }
+        }
+      }
+    },
+    "/api/v1/notas-fiscais/pendentes": {
+      "get": {
+        "tags": ["Notas Fiscais (Planejado)"],
+        "summary": "[NAO IMPLEMENTADO] Lista notas fiscais pendentes",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "501": {
+            "description": "Endpoint ainda nao implementado"
+          }
+        }
+      }
+    },
+    "/api/v1/conferencias/iniciar": {
+      "post": {
+        "tags": ["Conferencias (Planejado)"],
+        "summary": "[NAO IMPLEMENTADO] Inicia uma conferencia",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "numeroNota": "000123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "501": {
+            "description": "Endpoint ainda nao implementado"
+          }
+        }
+      }
+    }
+  }
+}
