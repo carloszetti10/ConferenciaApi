@@ -17,7 +17,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Autenticacao JWT Bearer (estrutura preparada; validacao real sera implementada posteriormente)."
+        "description": "Autenticacao JWT Bearer (HS256). Informe apenas o accessToken retornado no login."
       }
     }
   },
@@ -33,8 +33,10 @@
             "content": {
               "application/json": {
                 "example": {
-                  "status": "ok",
-                  "mensagem": "API funcionando"
+                  "sucesso": true,
+                  "status": "ONLINE",
+                  "versaoApi": "1.0.0",
+                  "timestamp": "2026-12-18T16:27:00-03:00"
                 }
               }
             }
@@ -79,33 +81,98 @@
     },
     "/api/v1/auth/login": {
       "post": {
-        "tags": ["Autenticacao (Planejado)"],
-        "summary": "[NAO IMPLEMENTADO] Autenticacao de usuario",
-        "description": "Rota reservada para autenticacao futura. Atualmente retorna 501 NAO_IMPLEMENTADO.",
+        "tags": ["Autenticacao"],
+        "summary": "Autenticacao de usuario (JWT)",
+        "description": "Valida usuario e senha MD5 na tabela USUARIONEW (SQL Server), verifica acesso ao codLoja, busca nome completo em FUNCIONARIO e dados da loja em EMPRESA, retornando accessToken e refreshToken.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "example": {
-                "usuario": "string",
-                "senha": "string"
+                "usuario": "NSYS",
+                "senha": "1",
+                "codLoja": 1
               }
             }
           }
         },
         "responses": {
-          "501": {
-            "description": "Endpoint ainda nao implementado",
+          "200": {
+            "description": "Login realizado com sucesso",
             "content": {
               "application/json": {
                 "example": {
-                  "sucesso": false,
-                  "codigo": "NAO_IMPLEMENTADO",
-                  "mensagem": "Endpoint de autenticacao ainda nao implementado.",
-                  "correlationId": "uuid"
+                  "sucesso": true,
+                  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                  "expiraEm": 3600,
+                  "usuario": {
+                    "id": "42",
+                    "usuario": "PAULO",
+                    "nome": "Paulo Cesar",
+                    "perfil": "ESTOQUISTA"
+                  },
+                  "loja": {
+                    "codigo": 1,
+                    "nome": "01 - Matriz",
+                    "exigirConferenciaNfEntrada": false
+                  }
                 }
               }
             }
+          },
+          "400": {
+            "description": "Dados obrigatorios ausentes ou JSON invalido"
+          },
+          "401": {
+            "description": "Usuario ou senha invalidos"
+          },
+          "403": {
+            "description": "Usuario nao autorizado para a loja informada"
+          },
+          "404": {
+            "description": "Loja nao encontrada"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": ["Autenticacao"],
+        "summary": "Renova accessToken usando refreshToken",
+        "description": "Valida o refreshToken JWT e emite um novo accessToken e refreshToken sem exigir senha novamente.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token renovado com sucesso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": true,
+                  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                  "expiraEm": 3600
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "refreshToken ausente ou JSON invalido"
+          },
+          "401": {
+            "description": "refreshToken invalido ou expirado"
+          },
+          "403": {
+            "description": "Usuario nao autorizado para a loja do token"
           }
         }
       }

@@ -8,6 +8,7 @@ uses
   Horse, uConferenciaDTO, uConferenciaService, uJsonUtils, uErrorMiddleware;
 
 procedure PostIniciarConferencia(Req: THorseRequest; Res: THorseResponse);
+procedure PostGerarTokenConferencia(Req: THorseRequest; Res: THorseResponse);
 
 implementation
 
@@ -28,6 +29,25 @@ begin
   end;
 
   EnviarJson(Res, 501, CriarRespostaErro('NAO_IMPLEMENTADO', 'Endpoint de conferencia ainda nao implementado.', CorrelationId));
+end;
+
+procedure PostGerarTokenConferencia(Req: THorseRequest; Res: THorseResponse);
+var
+  Service: TConferenciaService;
+  Dto: TGerarTokenDto;
+  CorrelationId: string;
+begin
+  CorrelationId := ObterCorrelationId(Req);
+  Dto.NumeroNota := '';
+  Dto.CodLoja := 0;
+
+  Service := TConferenciaService.Create;
+  try
+    Service.IniciarConferencia(Dto, CorrelationId);
+  finally
+    Service.Free;
+  end;
+
 end;
 
 end.

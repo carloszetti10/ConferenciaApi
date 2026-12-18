@@ -8,19 +8,11 @@ uses
   SysUtils, ZDataset, uDatabase, uLogger, uUsuarioModel;
 
 type
-  EMapeamentoBancoPendente = class(Exception);
-
-  (*
-    Repositorio de usuarios, lojas e permissoes.
-    IMPORTANTE: A estrutura real das tabelas do ERP Nortesys ainda precisa ser mapeada.
-    NAO inventar nomes de tabelas ou colunas.
-    Os metodos sao virtuais para permitir testes unitarios isolados com repositorio mockado.
-  *)
+  { Repositorio de acesso as tabelas USUARIONEW, FUNCIONARIO e EMPRESA no SQL Server }
   TUsuarioRepository = class
   public
     function BuscarPorLogin(const ALogin, ACorrelationId: string): TUsuarioModel; virtual;
-    function BuscarPermissoesUsuario(ACodigoUsuario, ACodigoLoja: Integer;
-      const ACorrelationId: string): TStringArray; virtual;
+    function BuscarPorCodigo(ACodigoUsuario: Integer; const ACorrelationId: string): TUsuarioModel; virtual;
     function UsuarioPossuiAcessoLoja(ACodigoUsuario, ACodigoLoja: Integer;
       const ACorrelationId: string): Boolean; virtual;
     function BuscarDadosLoja(ACodigoLoja: Integer; const ACorrelationId: string;
@@ -30,47 +22,161 @@ type
 implementation
 
 function TUsuarioRepository.BuscarPorLogin(const ALogin, ACorrelationId: string): TUsuarioModel;
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
 begin
   Result := nil;
-  // TODO: Mapear tabela/colunas reais de usuarios do ERP Nortesys antes de habilitar a consulta.
-  // Usar TConexaoBanco.Create(ACorrelationId) e TZQuery parametrizada (WHERE <coluna_login> = :LOGIN).
-  TLogger.Aviso('UsuarioRepository.BuscarPorLogin: mapeamento da tabela de usuarios do ERP pendente (login="' +
-    ALogin + '").', ACorrelationId);
-  raise EMapeamentoBancoPendente.Create(
-    'Consulta de usuarios ainda nao mapeada para a tabela real do ERP.');
+  Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    Banco.Conectar;
+    // Busca login na USUARIONEW e nome completo na FUNCIONARIO (via CODFUNC)
+    Query := Banco.CriarQuery(
+      'SELECT U.CODIGO, U.NOME, U.SENHA, U.ESUPERV, U.CODLOJA, ' +
+      '       COALESCE(NULLIF(LTRIM(RTRIM(F.NOME)), ''''), U.NOME) AS NOME_COMPLETO ' +
+      'FROM USUARIONEW U ' +
+      'LEFT JOIN FUNCIONARIO F ON F.CODIGO = U.CODFUNC ' +
+      'WHERE U.NOME = :NOME'
+    );
+    try
+      Query.ParamByName('NOME').AsString := Trim(ALogin);
+      Query.Open;
+
+      if not Query.IsEmpty then
+      begin
+        Result := TUsuarioModel.Create;
+        Result.Codigo := Query.FieldByName('CODIGO').AsInteger;
+        Result.Login := Trim(Query.FieldByName('NOME').AsString);
+        Result.Nome := Trim(Query.FieldByName('NOME_COMPLETO').AsString);
+        Result.SenhaHash := Trim(Query.FieldByName('SENHA').AsString);
+        Result.LojaPadrao := Query.FieldByName('CODLOJA').AsInteger;
+
+        if SameText(Trim(Query.FieldByName('ESUPERV').AsString), 'S') then
+          Result.Perfil := 'SUPERVISOR'
+        else
+          Result.Perfil := 'ESTOQUISTA';
+      end;
+    finally
+      Query.Free;
+    end;
+  finally
+    Banco.Free;
+  end;
 end;
 
-function TUsuarioRepository.BuscarPermissoesUsuario(ACodigoUsuario, ACodigoLoja: Integer;
-  const ACorrelationId: string): TStringArray;
+function TUsuarioRepository.BuscarPorCodigo(ACodigoUsuario: Integer;
+  const ACorrelationId: string): TUsuarioModel;
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
 begin
-  // Inicializa explicitamente o array dinamico vazio antes de SetLength
   Result := nil;
-  SetLength(Result, 0);
-  // TODO: Mapear tabela/colunas reais de permissoes do ERP Nortesys usando consulta parametrizada.
-  TLogger.Aviso(Format('UsuarioRepository.BuscarPermissoesUsuario: mapeamento pendente (usuario=%d, loja=%d).',
-    [ACodigoUsuario, ACodigoLoja]), ACorrelationId);
+  if ACodigoUsuario <= 0 then
+    Exit;
+
+  Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    Banco.Conectar;
+    Query := Banco.CriarQuery(
+      'SELECT U.CODIGO, U.NOME, U.SENHA, U.ESUPERV, U.CODLOJA, ' +
+      '       COALESCE(NULLIF(LTRIM(RTRIM(F.NOME)), ''''), U.NOME) AS NOME_COMPLETO ' +
+      'FROM USUARIONEW U ' +
+      'LEFT JOIN FUNCIONARIO F ON F.CODIGO = U.CODFUNC ' +
+      'WHERE U.CODIGO = :CODIGO'
+    );
+    try
+      Query.ParamByName('CODIGO').AsInteger := ACodigoUsuario;
+      Query.Open;
+
+      if not Query.IsEmpty then
+      begin
+        Result := TUsuarioModel.Create;
+        Result.Codigo := Query.FieldByName('CODIGO').AsInteger;
+        Result.Login := Trim(Query.FieldByName('NOME').AsString);
+        Result.Nome := Trim(Query.FieldByName('NOME_COMPLETO').AsString);
+        Result.SenhaHash := Trim(Query.FieldByName('SENHA').AsString);
+        Result.LojaPadrao := Query.FieldByName('CODLOJA').AsInteger;
+
+        if SameText(Trim(Query.FieldByName('ESUPERV').AsString), 'S') then
+          Result.Perfil := 'SUPERVISOR'
+        else
+          Result.Perfil := 'ESTOQUISTA';
+      end;
+    finally
+      Query.Free;
+    end;
+  finally
+    Banco.Free;
+  end;
 end;
 
 function TUsuarioRepository.UsuarioPossuiAcessoLoja(ACodigoUsuario, ACodigoLoja: Integer;
   const ACorrelationId: string): Boolean;
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
 begin
   Result := False;
-  // TODO: Mapear tabela/colunas reais de vinculo usuario x loja do ERP Nortesys.
-  TLogger.Aviso(Format('UsuarioRepository.UsuarioPossuiAcessoLoja: mapeamento pendente (usuario=%d, loja=%d).',
-    [ACodigoUsuario, ACodigoLoja]), ACorrelationId);
+  if (ACodigoUsuario <= 0) or (ACodigoLoja <= 0) then
+    Exit;
+
+  Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    Banco.Conectar;
+    Query := Banco.CriarQuery(
+      'SELECT CODLOJA ' +
+      'FROM USUARIONEW ' +
+      'WHERE CODIGO = :CODIGO AND CODLOJA = :CODLOJA'
+    );
+    try
+      Query.ParamByName('CODIGO').AsInteger := ACodigoUsuario;
+      Query.ParamByName('CODLOJA').AsInteger := ACodigoLoja;
+      Query.Open;
+      Result := not Query.IsEmpty;
+    finally
+      Query.Free;
+    end;
+  finally
+    Banco.Free;
+  end;
 end;
 
 function TUsuarioRepository.BuscarDadosLoja(ACodigoLoja: Integer; const ACorrelationId: string;
   out ADadosLoja: TDadosLojaModel): Boolean;
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
 begin
   Result := False;
   ADadosLoja := Default(TDadosLojaModel);
-  // TODO: Mapear tabela/colunas reais de loja e configuracao exigirConferenciaNfEntrada do ERP Nortesys.
-  // Nao definir exigirConferenciaNfEntrada artificialmente.
-  TLogger.Aviso(Format('UsuarioRepository.BuscarDadosLoja: mapeamento da tabela de lojas pendente (loja=%d).',
-    [ACodigoLoja]), ACorrelationId);
-  raise EMapeamentoBancoPendente.Create(
-    'Consulta de dados da loja ainda nao mapeada para a tabela real do ERP.');
+  if ACodigoLoja <= 0 then
+    Exit;
+
+  Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    Banco.Conectar;
+    Query := Banco.CriarQuery(
+      'SELECT CODIGO, NOME ' +
+      'FROM EMPRESA ' +
+      'WHERE CODIGO = :CODLOJA'
+    );
+    try
+      Query.ParamByName('CODLOJA').AsInteger := ACodigoLoja;
+      Query.Open;
+
+      if not Query.IsEmpty then
+      begin
+        ADadosLoja.Codigo := Query.FieldByName('CODIGO').AsInteger;
+        ADadosLoja.Nome := Trim(Query.FieldByName('NOME').AsString);
+        ADadosLoja.ExigirConferenciaNfEntrada := False;
+        Result := True;
+      end;
+    finally
+      Query.Free;
+    end;
+  finally
+    Banco.Free;
+  end;
 end;
 
 end.

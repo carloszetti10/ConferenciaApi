@@ -31,10 +31,12 @@ type
   private
     FNome: string;
     FLoja: Integer;
+    FPerfil: string;
     FTipoToken: string;
   published
     property nome: string read FNome write FNome;
     property loja: Integer read FLoja write FLoja;
+    property perfil: string read FPerfil write FPerfil;
     property tipo_token: string read FTipoToken write FTipoToken;
   end;
 
@@ -47,6 +49,7 @@ type
     CodigoUsuario: Integer;
     Nome: string;
     Loja: Integer;
+    Perfil: string;
     EmitidoEm: Int64;
     ExpiraEm: Int64;
     Jti: string;
@@ -65,12 +68,14 @@ type
     FCodigoUsuario: Integer;
     FNome: string;
     FLoja: Integer;
+    FPerfil: string;
     FJti: string;
     FExpiraEm: Int64;
   public
     property CodigoUsuario: Integer read FCodigoUsuario write FCodigoUsuario;
     property Nome: string read FNome write FNome;
     property Loja: Integer read FLoja write FLoja;
+    property Perfil: string read FPerfil write FPerfil;
     property Jti: string read FJti write FJti;
     property ExpiraEm: Int64 read FExpiraEm write FExpiraEm;
   end;
@@ -78,15 +83,15 @@ type
   TJwtService = class
   private
     class function GerarTokenComTipo(ACodigoUsuario: Integer; const ANome: string;
-      ALoja: Integer; const ATipoToken, ASegredo: string; AValidadeSegundos: Integer): string;
+      ALoja: Integer; const APerfil, ATipoToken, ASegredo: string; AValidadeSegundos: Integer): string;
     class function ValidarTokenComTipo(const AToken, ATipoEsperado, ASegredo: string): TResultadoValidacaoJwt;
   public
     class function AgoraUnixUtc: Int64;
     class function ValidarSegredoConfigurado(const ASegredo: string; out AErro: string): Boolean;
     class function GerarToken(ACodigoUsuario: Integer; const ANome: string;
-      ALoja: Integer; const ASegredo: string; AValidadeSegundos: Integer = 3600): string;
+      ALoja: Integer; const APerfil, ASegredo: string; AValidadeSegundos: Integer = 3600): string;
     class function GerarRefreshToken(ACodigoUsuario: Integer; const ANome: string;
-      ALoja: Integer; const ASegredo: string; AValidadeSegundos: Integer = 604800): string;
+      ALoja: Integer; const APerfil, ASegredo: string; AValidadeSegundos: Integer = 604800): string;
     class function ValidarToken(const AToken, ASegredo: string): TResultadoValidacaoJwt;
     class function ValidarRefreshToken(const AToken, ASegredo: string): TResultadoValidacaoJwt;
   end;
@@ -143,7 +148,7 @@ begin
 end;
 
 class function TJwtService.GerarTokenComTipo(ACodigoUsuario: Integer; const ANome: string;
-  ALoja: Integer; const ATipoToken, ASegredo: string; AValidadeSegundos: Integer): string;
+  ALoja: Integer; const APerfil, ATipoToken, ASegredo: string; AValidadeSegundos: Integer): string;
 var
   ErroSegredo: string;
   Jwt: TNortesysJWT;
@@ -171,6 +176,7 @@ begin
     Claims.sub := IntToStr(ACodigoUsuario);
     Claims.nome := ANome;
     Claims.loja := ALoja;
+    Claims.perfil := APerfil;
     Claims.tipo_token := ATipoToken;
     Claims.iat := Agora;
     Claims.exp := Agora + AValidadeSegundos;
@@ -190,15 +196,15 @@ begin
 end;
 
 class function TJwtService.GerarToken(ACodigoUsuario: Integer; const ANome: string;
-  ALoja: Integer; const ASegredo: string; AValidadeSegundos: Integer): string;
+  ALoja: Integer; const APerfil, ASegredo: string; AValidadeSegundos: Integer): string;
 begin
-  Result := GerarTokenComTipo(ACodigoUsuario, ANome, ALoja, 'access', ASegredo, AValidadeSegundos);
+  Result := GerarTokenComTipo(ACodigoUsuario, ANome, ALoja, APerfil, 'access', ASegredo, AValidadeSegundos);
 end;
 
 class function TJwtService.GerarRefreshToken(ACodigoUsuario: Integer; const ANome: string;
-  ALoja: Integer; const ASegredo: string; AValidadeSegundos: Integer): string;
+  ALoja: Integer; const APerfil, ASegredo: string; AValidadeSegundos: Integer): string;
 begin
-  Result := GerarTokenComTipo(ACodigoUsuario, ANome, ALoja, 'refresh', ASegredo, AValidadeSegundos);
+  Result := GerarTokenComTipo(ACodigoUsuario, ANome, ALoja, APerfil, 'refresh', ASegredo, AValidadeSegundos);
 end;
 
 class function TJwtService.ValidarTokenComTipo(const AToken, ATipoEsperado, ASegredo: string): TResultadoValidacaoJwt;
@@ -318,6 +324,7 @@ begin
     Result.Dados.CodigoUsuario := CodigoUser;
     Result.Dados.Nome := Claims.nome;
     Result.Dados.Loja := Claims.loja;
+    Result.Dados.Perfil := Trim(Claims.perfil);
     Result.Dados.EmitidoEm := Claims.iat;
     Result.Dados.ExpiraEm := Claims.exp;
     Result.Dados.Jti := Claims.jti;

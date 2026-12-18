@@ -153,10 +153,6 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
-        <Filename Value="Security\uPermissoes.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
         <Filename Value="Infrastructure\uConfig.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

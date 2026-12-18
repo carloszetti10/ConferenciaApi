@@ -5,7 +5,7 @@ unit uCriptografia;
 interface
 
 uses
-  Windows, SysUtils;
+  Windows, SysUtils, md5;
 
 (*
   Utilitarios criptograficos usando Windows CNG (bcrypt.dll), nativo no Windows,
@@ -15,13 +15,12 @@ function MascararSegredo(const AValor: string): string;
 function CompararTempoConstante(const A, B: RawByteString): Boolean;
 function CalcularHmacSha256Bytes(const AChave, AMensagem: RawByteString): TBytes;
 function CalcularSha256Hex(const AValor: RawByteString): string;
+function CalcularMd5Hex(const AValor: string): string;
 
 (*
   Verificacao de hash de senha.
-  IMPORTANTE: O formato real de hash do ERP Nortesys ainda sera mapeado.
-  Esta funcao compara hashes SHA-256 hexadecimais em tempo constante quando
-  o hash armazenado tiver 64 caracteres hex (ou falha com False caso contrario,
-  nunca aceitando senha em texto puro).
+  O ERP Nortesys armazena a senha da tabela USUARIONEW em MD5 hexadecimal (32 chars).
+  Compara em tempo constante sem aceitar senha em texto puro.
 *)
 function VerificarSenhaHash(const ASenhaInformada, AHashArmazenado: string): Boolean;
 
@@ -166,6 +165,11 @@ begin
   end;
 end;
 
+function CalcularMd5Hex(const AValor: string): string;
+begin
+  Result := LowerCase(MD5Print(MD5String(AValor)));
+end;
+
 function VerificarSenhaHash(const ASenhaInformada, AHashArmazenado: string): Boolean;
 var
   HashCalc, HashNorm: string;
@@ -175,9 +179,13 @@ begin
     Exit;
 
   HashNorm := LowerCase(Trim(AHashArmazenado));
-  // TODO: Adaptar para o algoritmo real do ERP Nortesys (ex.: bcrypt/PBKDF2/SHA-256 com salt)
-  // quando o mapeamento da tabela de usuarios for definido.
-  if Length(HashNorm) = 64 then
+  if Length(HashNorm) = 32 then
+  begin
+    // Padrao MD5 utilizado pela tabela USUARIONEW do ERP Nortesys
+    HashCalc := CalcularMd5Hex(ASenhaInformada);
+    Result := CompararTempoConstante(RawByteString(HashCalc), RawByteString(HashNorm));
+  end
+  else if Length(HashNorm) = 64 then
   begin
     HashCalc := CalcularSha256Hex(UTF8Encode(ASenhaInformada));
     Result := CompararTempoConstante(RawByteString(HashCalc), RawByteString(HashNorm));

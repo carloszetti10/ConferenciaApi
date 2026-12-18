@@ -6,7 +6,16 @@ interface
 
 uses
   SysUtils, Horse, uLogger, uJsonUtils, uErrorMiddleware,
-  uAuthMiddleware, uJwtService, uPermissoes, uUsuarioRepository;
+  uAuthMiddleware, uJwtService, uUsuarioRepository;
+
+const
+  PERM_CONFERENCIA_VISUALIZAR = 'CONFERENCIA.VISUALIZAR';
+  PERM_CONFERENCIA_INICIAR    = 'CONFERENCIA.INICIAR';
+  PERM_CONFERENCIA_GUARDAR    = 'CONFERENCIA.GUARDAR';
+  PERM_CONFERENCIA_ESTORNAR   = 'CONFERENCIA.ESTORNAR';
+  PERM_CONFERENCIA_FINALIZAR  = 'CONFERENCIA.FINALIZAR';
+  PERM_CONFERENCIA_CANCELAR   = 'CONFERENCIA.CANCELAR';
+  PERM_CONFERENCIA_LIBERAR    = 'CONFERENCIA.LIBERAR';
 
 procedure ConfigurarRepositorioPermissoes(ARepository: TUsuarioRepository);
 procedure ValidarPermissao(Req: THorseRequest; Res: THorseResponse; Next: TNextProc;
@@ -23,6 +32,13 @@ procedure PermissaoConferenciaLiberar(Req: THorseRequest; Res: THorseResponse; N
 
 implementation
 
+type
+  TStatusLojaSolicitada = (
+    slNaoInformada,
+    slValida,
+    slInvalida
+  );
+
 var
   FRepositorioCustomizado: TUsuarioRepository = nil;
 
@@ -30,13 +46,6 @@ procedure ConfigurarRepositorioPermissoes(ARepository: TUsuarioRepository);
 begin
   FRepositorioCustomizado := ARepository;
 end;
-
-type
-  TStatusLojaSolicitada = (
-    slNaoInformada,
-    slValida,
-    slInvalida
-  );
 
 function ExtrairLojaSolicitada(Req: THorseRequest; out ALoja: Integer): TStatusLojaSolicitada;
 var
@@ -64,14 +73,24 @@ begin
   Result := slValida;
 end;
 
-function UsuarioTemPermissao(const APermissoes: TStringArray; const APermissao: string): Boolean;
-var
-  I: Integer;
+function PerfilAutorizadoParaOperacao(const APerfil, APermissaoExigida: string): Boolean;
 begin
   Result := False;
-  for I := 0 to High(APermissoes) do
-    if SameText(APermissoes[I], APermissao) then
-      Exit(True);
+  if APermissaoExigida = '' then
+    Exit(SameText(APerfil, 'SUPERVISOR') or SameText(APerfil, 'ESTOQUISTA'));
+
+  // SUPERVISOR possui acesso completo as operacoes de conferencia
+  if SameText(APerfil, 'SUPERVISOR') then
+    Exit(True);
+
+  // ESTOQUISTA possui acesso as operacoes operacionais (exceto estornar, cancelar e liberar)
+  if SameText(APerfil, 'ESTOQUISTA') then
+  begin
+    Result := SameText(APermissaoExigida, PERM_CONFERENCIA_VISUALIZAR) or
+              SameText(APermissaoExigida, PERM_CONFERENCIA_INICIAR) or
+              SameText(APermissaoExigida, PERM_CONFERENCIA_GUARDAR) or
+              SameText(APermissaoExigida, PERM_CONFERENCIA_FINALIZAR);
+  end;
 end;
 
 procedure ValidarPermissao(Req: THorseRequest; Res: THorseResponse; Next: TNextProc;
@@ -83,7 +102,6 @@ var
   OwnsRepo: Boolean;
   LojaSolicitada: Integer;
   StatusLoja: TStatusLojaSolicitada;
-  Permissoes: TStringArray;
 begin
   CorrelationId := ObterCorrelationId(Req);
   Contexto := ObterUsuarioAutenticado(Req);
@@ -95,7 +113,6 @@ begin
     raise EHorseCallbackInterrupted.Create;
   end;
 
-  // Garante que o token autenticado possua uma loja valida (> 0)
   if Contexto.Loja <= 0 then
   begin
     TLogger.Aviso(Format('PermissaoMiddleware: token do usuario %d sem loja valida (loja=%d).',
@@ -139,17 +156,14 @@ begin
       end;
     end;
 
-    if APermissaoExigida <> '' then
+    // Controle de acesso baseado nos perfis SUPERVISOR e ESTOQUISTA
+    if not PerfilAutorizadoParaOperacao(Contexto.Perfil, APermissaoExigida) then
     begin
-      Permissoes := Repo.BuscarPermissoesUsuario(Contexto.CodigoUsuario, Contexto.Loja, CorrelationId);
-      if not UsuarioTemPermissao(Permissoes, APermissaoExigida) then
-      begin
-        TLogger.Aviso(Format('PermissaoMiddleware: usuario %d sem permissao "%s".',
-          [Contexto.CodigoUsuario, APermissaoExigida]), CorrelationId);
-        EnviarJson(Res, 403, CriarRespostaErro('ACESSO_NEGADO',
-          'Usuario nao possui permissao para esta operacao.', CorrelationId));
-        raise EHorseCallbackInterrupted.Create;
-      end;
+      TLogger.Aviso(Format('PermissaoMiddleware: usuario %d (perfil=%s) sem permissao para "%s".',
+        [Contexto.CodigoUsuario, Contexto.Perfil, APermissaoExigida]), CorrelationId);
+      EnviarJson(Res, 403, CriarRespostaErro('ACESSO_NEGADO',
+        'Perfil do usuario nao possui permissao para esta operacao.', CorrelationId));
+      raise EHorseCallbackInterrupted.Create;
     end;
   finally
     if OwnsRepo then

@@ -149,14 +149,19 @@ begin
     TLogger.Aviso('Rota de diagnostico /api/v1/teste-erro HABILITADA (AMBIENTE=DESENVOLVIMENTO).');
   end;
 
-  // Rota publica de autenticacao (emissao de JWT)
+  // Rotas publicas de autenticacao (emissao e renovacao de JWT)
   THorse.Post('/api/v1/auth/login', PostLogin);
+  THorse.Post('/api/v1/auth/refresh', PostRefresh);
+
+  // Rotas  conferencias
+  THorse.Post('/api/v1/conferencias/gerarToken', [AuthMiddleware], PostGerarTokenConferencia);
+  THorse.Post('/api/v1/conferencias/iniciar', [AuthMiddleware, PermissaoConferenciaIniciar], PostIniciarConferencia);
+
 
   // Rotas protegidas (AuthMiddleware -> PermissaoMiddleware -> Controller)
   THorse.Get('/api/v1/produtos/:codigoBarras', [AuthMiddleware, PermissaoConferenciaVisualizar], GetProdutoPorCodigoBarras);
   THorse.Get('/api/v1/enderecos/:id', [AuthMiddleware, PermissaoConferenciaVisualizar], GetEndereco);
   THorse.Get('/api/v1/notas-fiscais/pendentes', [AuthMiddleware, PermissaoConferenciaVisualizar], GetNotasPendentes);
-  THorse.Post('/api/v1/conferencias/iniciar', [AuthMiddleware, PermissaoConferenciaIniciar], PostIniciarConferencia);
 
   // Fallback 404
   THorse.All('/*', RotaNaoEncontrada);

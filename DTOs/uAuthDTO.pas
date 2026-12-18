@@ -36,7 +36,19 @@ type
     Loja: TLojaAuthDTO;
   end;
 
+  TRefreshRequestDTO = record
+    RefreshToken: string;
+  end;
+
+  TRefreshResponseDTO = record
+    Sucesso: Boolean;
+    AccessToken: string;
+    RefreshToken: string;
+    ExpiraEm: Integer;
+  end;
+
 function LoginResponseParaJson(const ADto: TLoginResponseDTO): TJSONObject;
+function RefreshResponseParaJson(const ADto: TRefreshResponseDTO): TJSONObject;
 
 implementation
 
@@ -62,6 +74,15 @@ begin
   JsonLoja.Add('nome', ADto.Loja.Nome);
   JsonLoja.Add('exigirConferenciaNfEntrada', ADto.Loja.ExigirConferenciaNfEntrada);
   Result.Add('loja', JsonLoja);
+end;
+
+function RefreshResponseParaJson(const ADto: TRefreshResponseDTO): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('sucesso', ADto.Sucesso);
+  Result.Add('accessToken', ADto.AccessToken);
+  Result.Add('refreshToken', ADto.RefreshToken);
+  Result.Add('expiraEm', ADto.ExpiraEm);
 end;
 
 end.

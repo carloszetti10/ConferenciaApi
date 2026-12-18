@@ -28,6 +28,7 @@ begin
   Result.Add('sucesso', False);
   Result.Add('codigo', ACodigo);
   Result.Add('mensagem', AMensagem);
+  Result.Add('detalhes', TJSONObject.Create);
   if ACorrelationId <> '' then
     Result.Add('correlationId', ACorrelationId);
 end;

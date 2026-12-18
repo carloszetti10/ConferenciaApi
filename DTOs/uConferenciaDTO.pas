@@ -5,9 +5,13 @@ unit uConferenciaDTO;
 interface
 
 type
-  (* DTOs de conferencia. TODO: Completar conforme especificacao funcional. *)
   TIniciarConferenciaDTO = record
     NumeroNota: string;
+  end;
+
+  TGerarTokenDto = record
+    NumeroNota: string;
+    CodLoja : Integer;
   end;
 
 implementation

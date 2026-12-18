@@ -75,14 +75,15 @@ begin
   Contexto.CodigoUsuario := Validacao.Dados.CodigoUsuario;
   Contexto.Nome := Validacao.Dados.Nome;
   Contexto.Loja := Validacao.Dados.Loja;
+  Contexto.Perfil := Validacao.Dados.Perfil;
   Contexto.Jti := Validacao.Dados.Jti;
   Contexto.ExpiraEm := Validacao.Dados.ExpiraEm;
 
   // AOwnsSession = True garante liberacao automatica ao fim da requisicao
   Req.Session(Contexto, True);
 
-  TLogger.Debug(Format('AuthMiddleware: usuario %d autenticado (loja=%d).',
-    [Contexto.CodigoUsuario, Contexto.Loja]), CorrelationId);
+  TLogger.Debug(Format('AuthMiddleware: usuario %d autenticado (loja=%d, perfil=%s).',
+    [Contexto.CodigoUsuario, Contexto.Loja, Contexto.Perfil]), CorrelationId);
 
   Next;
 end;
