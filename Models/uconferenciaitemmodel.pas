@@ -1,0 +1,38 @@
+unit uconferenciaItemModel;
+
+{$MODE DELPHI}{$H+}
+
+interface
+
+type
+  TConferenciaItemModel = class
+  private
+    FCodigo: Int64;
+    FCodigoConferencia: Int64;
+    FItem: Integer;
+    FCodigoEnderecamento: string;
+    FCodigoProduto: Int64;
+    FCodigoBarra: Int64;
+    FQuantidadeEsperada: Double;
+    FQuantidadeConferida: Double;
+    FStatus: string;
+    FUnidade: string;
+    FFatorConversao: Double;
+  public
+    property Codigo: Int64 read FCodigo write FCodigo;
+    property CodigoConferencia: Int64 read FCodigoConferencia write FCodigoConferencia;
+    property Item: Integer read FItem write FItem;
+    property CodigoEnderecamento: string read FCodigoEnderecamento write FCodigoEnderecamento;
+    property CodigoProduto: Int64 read FCodigoProduto write FCodigoProduto;
+    property CodigoBarra: Int64 read FCodigoBarra write FCodigoBarra;
+    property QuantidadeEsperada: Double read FQuantidadeEsperada write FQuantidadeEsperada;
+    property QuantidadeConferida: Double read FQuantidadeConferida write FQuantidadeConferida;
+    property Status: string read FStatus write FStatus;
+    property Unidade: string read FUnidade write FUnidade;
+    property FatorConversao: Double read FFatorConversao write FFatorConversao;
+  end;
+
+implementation
+
+end.
+

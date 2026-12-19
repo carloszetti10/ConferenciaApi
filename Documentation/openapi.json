@@ -229,6 +229,49 @@
         }
       }
     },
+    "/api/v1/conferencias/gerarToken": {
+      "post": {
+        "tags": ["Conferencias"],
+        "summary": "Gera token unico de conferencia para uma nota fiscal",
+        "description": "Gera um token no formato NFE-XXXXXXXX para a nota fiscal e loja informadas. Caso codLoja nao seja informado ou seja <= 0, utiliza a loja do token JWT autenticado.",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "numeroNota": "000123",
+                "codLoja": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token de conferencia gerado com sucesso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": true,
+                  "token": "NFE-A1B2C3D4",
+                  "numeroNota": "000123",
+                  "codLoja": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "numeroNota/codLoja obrigatorios ou JSON invalido"
+          },
+          "401": {
+            "description": "Token de autenticacao ausente, invalido ou expirado"
+          },
+          "409": {
+            "description": "Conflito ao gerar token (TOKEN_DUPLICADO)"
+          }
+        }
+      }
+    },
     "/api/v1/conferencias/iniciar": {
       "post": {
         "tags": ["Conferencias (Planejado)"],

@@ -10,6 +10,8 @@ uses
 function CriarRespostaSucesso(const AMensagem: string = ''): TJSONObject;
 function CriarRespostaErro(const ACodigo, AMensagem, ACorrelationId: string): TJSONObject;
 function LerJsonCorpo(Req: THorseRequest): TJSONObject;
+function TentarLerJsonCorpo(Req: THorseRequest; Res: THorseResponse;
+  const ACorrelationId: string; out AJsonBody: TJSONObject): Boolean;
 procedure EnviarJson(Res: THorseResponse; AStatusCode: Integer; AJson: TJSONData);
 
 implementation
@@ -51,6 +53,31 @@ begin
     Dados.Free;
     raise Exception.Create('Corpo da requisicao deve ser um objeto JSON valido.');
   end;
+end;
+
+function TentarLerJsonCorpo(Req: THorseRequest; Res: THorseResponse;
+  const ACorrelationId: string; out AJsonBody: TJSONObject): Boolean;
+begin
+  Result := False;
+  AJsonBody := nil;
+
+  try
+    AJsonBody := LerJsonCorpo(Req);
+  except
+    on E: Exception do
+    begin
+      EnviarJson(Res, 400, CriarRespostaErro('JSON_INVALIDO', E.Message, ACorrelationId));
+      Exit;
+    end;
+  end;
+
+  if AJsonBody = nil then
+  begin
+    EnviarJson(Res, 400, CriarRespostaErro('DADOS_INVALIDOS', 'Corpo JSON obrigatorio.', ACorrelationId));
+    Exit;
+  end;
+
+  Result := True;
 end;
 
 procedure EnviarJson(Res: THorseResponse; AStatusCode: Integer; AJson: TJSONData);

@@ -69,10 +69,6 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
-        <Filename Value="Services\uProdutoService.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
         <Filename Value="Services\uTesteFluxoService.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
@@ -110,10 +106,6 @@
       </Unit>
       <Unit>
         <Filename Value="Models\uNotaFiscalModel.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
-        <Filename Value="Models\uProdutoModel.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
@@ -187,6 +179,11 @@
       <Unit>
         <Filename Value="Utils\uValidacoes.pas"/>
         <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Models\uconferenciaitemmodel.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uconferenciaItemModel"/>
       </Unit>
     </Units>
   </ProjectOptions>

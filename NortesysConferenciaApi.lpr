@@ -15,7 +15,7 @@ uses
   uConfig,
   uDatabase,
   uLogger,
-  uServidor;
+  uServidor, uconferenciaItemModel;
 
 {$IFDEF MSWINDOWS}
 (*
