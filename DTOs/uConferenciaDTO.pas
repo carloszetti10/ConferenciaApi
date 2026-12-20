@@ -35,8 +35,21 @@ type
     Conferencia: TConferenciaModel;
   end;
 
+  TValidarProdutoDTO = record
+    IdConferencia: Int64;
+    CodLoja: Integer;
+    CodigoEnderecamento: string;
+    CodigoBarras: string;
+  end;
+
+  TValidarProdutoRespostaDTO = record
+     Sucesso: Boolean;
+     Produto: TConferenciaItemModel;
+  end;
+
 function GerarTokenResponseParaJson(const AResp: TGerarTokenResponseDTO): TJSONObject;
 function IniciarConferenciaResponseParaJson(const AResp: TIniciarConferenciaResponseDTO): TJSONObject;
+function ValidarProdutoResponseParaJson(const AResp: TValidarProdutoRespostaDTO): TJSONObject;
 
 implementation
 
@@ -78,6 +91,7 @@ begin
       JsonItem := TJSONObject.Create;
       JsonItem.Add('codigo', Item.Codigo);
       JsonItem.Add('codigoConferencia', Item.CodigoConferencia);
+      JsonItem.Add('nome', Item.Nome);
       JsonItem.Add('item', Item.Item);
       JsonItem.Add('codigoEnderecamento', Item.CodigoEnderecamento);
       JsonItem.Add('codigoProduto', Item.CodigoProduto);
@@ -93,6 +107,29 @@ begin
 
     JsonConf.Add('itens', JsonItens);
     Result.Add('conferencia', JsonConf);
+  end;
+end;
+
+function ValidarProdutoResponseParaJson(const AResp: TValidarProdutoRespostaDTO): TJSONObject;
+var
+  JsonProduto: TJSONObject;
+begin
+  Result := TJSONObject.Create;
+
+  Result.Add('sucesso', AResp.Sucesso);
+
+  if Assigned(AResp.Produto) then
+  begin
+    JsonProduto := TJSONObject.Create;
+
+    JsonProduto.Add('codigoProduto', AResp.Produto.CodigoProduto);
+    JsonProduto.Add('nome', AResp.Produto.Nome);
+    JsonProduto.Add('codigoEnderecamento', AResp.Produto.CodigoEnderecamento);
+    JsonProduto.Add('codigoBarra', AResp.Produto.CodigoBarra);
+    JsonProduto.Add('unidade', AResp.Produto.Unidade);
+    JsonProduto.Add('fatorConversao', AResp.Produto.FatorConversao);
+
+    Result.Add('produto', JsonProduto);
   end;
 end;
 

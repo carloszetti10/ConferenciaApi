@@ -37,19 +37,7 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
-        <Filename Value="Controllers\uEnderecoController.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
         <Filename Value="Controllers\uHealthController.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
-        <Filename Value="Controllers\uNotaFiscalController.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
-        <Filename Value="Controllers\uProdutoController.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
@@ -65,27 +53,11 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
-        <Filename Value="Services\uEnderecoService.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
         <Filename Value="Services\uTesteFluxoService.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
         <Filename Value="Repositories\uConferenciaRepository.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
-        <Filename Value="Repositories\uEnderecoRepository.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
-        <Filename Value="Repositories\uNotaFiscalRepository.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
-        <Filename Value="Repositories\uProdutoRepository.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
@@ -101,14 +73,6 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
-        <Filename Value="Models\uEnderecoModel.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
-        <Filename Value="Models\uNotaFiscalModel.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
         <Filename Value="Models\uUsuarioModel.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
@@ -118,14 +82,6 @@
       </Unit>
       <Unit>
         <Filename Value="DTOs\uConferenciaDTO.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
-        <Filename Value="DTOs\uEnderecoDTO.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
-        <Filename Value="DTOs\uProdutoDTO.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
@@ -183,11 +139,16 @@
       <Unit>
         <Filename Value="Models\uconferenciaitemmodel.pas"/>
         <IsPartOfProject Value="True"/>
-        <UnitName Value="uconferenciaItemModel"/>
+        <UnitName Value="uConferenciaItemModel"/>
       </Unit>
       <Unit>
         <Filename Value="Utils\uTrasacao.pas"/>
         <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Controllers\uitemconferenciacontroller.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uItemConferenciaController"/>
       </Unit>
     </Units>
   </ProjectOptions>

@@ -17,10 +17,12 @@ type
     procedure SalvarTokenConferencia(ACodLoja: Integer; const ANumeroNota, AToken, ACorrelationId: string);
 
     function BuscarPeloTokenELoja(const AToken: string; ACodLoja: Integer;const ACorrelationId: string): TConferenciaModel;
+    function BuscarCabecalhoPorIdELoja(AIdConferencia: Int64; ACodLoja: Integer; const ACorrelationId: string): TConferenciaModel;
     procedure InserirIdOperacao(const AIdOperacao : String; AIdConferencia: Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
     procedure AlterarStatus(const AStatus: string; AIdConferencia: Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
     procedure InserirUsuarioInicio(AIdConferencia, AIdUsuario: Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
     procedure InserirDataInicio(AIdConferencia : Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
+    function BuscarItemPorCodigo(AIdConferencia: Int64;const ACodigoEnderecamento, ACodigoBarras: string;const ACorrelationId: String): TConferenciaItemModel;
   end;
 
 implementation
@@ -98,123 +100,123 @@ begin
 
   try
 
-  Banco := TConexaoBanco.Create(ACorrelationId);
-  try
-    Banco.Conectar;
-
-    Query := Banco.CriarQuery(
-      'SELECT * FROM CONFERENCIA_NF ' +
-      'WHERE TOKENNOTA = :TOKEN AND CODLOJA = :CODLOJA'
-    );
-
+    Banco := TConexaoBanco.Create(ACorrelationId);
     try
-      Query.ParamByName('TOKEN').AsString := Trim(AToken);
-      Query.ParamByName('CODLOJA').AsInteger := ACodLoja;
-      Query.Open;
+      Banco.Conectar;
 
-      if not Query.IsEmpty then
-      begin
-        Result := TConferenciaModel.Create;
+      Query := Banco.CriarQuery(
+        'SELECT * FROM CONFERENCIA_NF ' +
+        'WHERE TOKENNOTA = :TOKEN AND CODLOJA = :CODLOJA'
+      );
 
-        Result.Codigo := Query.FieldByName('CODIGO').AsLargeInt;
+      try
+        Query.ParamByName('TOKEN').AsString := Trim(AToken);
+        Query.ParamByName('CODLOJA').AsInteger := ACodLoja;
+        Query.Open;
 
-        if not Query.FieldByName('CODOPERACAOAPP').IsNull then
-          Result.CodOperacaoApp := Query.FieldByName('CODOPERACAOAPP').AsString;
+        if not Query.IsEmpty then
+        begin
+          Result := TConferenciaModel.Create;
 
-        Result.TokenNota := Query.FieldByName('TOKENNOTA').AsString;
-        Result.CodLoja := Query.FieldByName('CODLOJA').AsLargeInt;
-        Result.NumeroNF := Query.FieldByName('NUMERONF').AsString;
-        Result.Status := Query.FieldByName('STATUS').AsString;
+          Result.Codigo := Query.FieldByName('CODIGO').AsLargeInt;
 
-        if not Query.FieldByName('USUARIO_INICIO').IsNull then
-          Result.UsuarioInicio := Query.FieldByName('USUARIO_INICIO').AsLargeInt;
+          if not Query.FieldByName('CODOPERACAOAPP').IsNull then
+            Result.CodOperacaoApp := Query.FieldByName('CODOPERACAOAPP').AsString;
 
-        if not Query.FieldByName('USUARIO_TERMINO').IsNull then
-          Result.UsuarioTermino := Query.FieldByName('USUARIO_TERMINO').AsLargeInt;
+          Result.TokenNota := Query.FieldByName('TOKENNOTA').AsString;
+          Result.CodLoja := Query.FieldByName('CODLOJA').AsLargeInt;
+          Result.NumeroNF := Query.FieldByName('NUMERONF').AsString;
+          Result.Status := Query.FieldByName('STATUS').AsString;
 
-        if not Query.FieldByName('USUARIO_LIBERACAO').IsNull then
-          Result.UsuarioLiberacao := Query.FieldByName('USUARIO_LIBERACAO').AsLargeInt;
+          if not Query.FieldByName('USUARIO_INICIO').IsNull then
+            Result.UsuarioInicio := Query.FieldByName('USUARIO_INICIO').AsLargeInt;
 
-        if not Query.FieldByName('DATA_INICIO').IsNull then
-          Result.DataInicio := Query.FieldByName('DATA_INICIO').AsDateTime;
+          if not Query.FieldByName('USUARIO_TERMINO').IsNull then
+            Result.UsuarioTermino := Query.FieldByName('USUARIO_TERMINO').AsLargeInt;
 
-        if not Query.FieldByName('DATA_TERMINO').IsNull then
-          Result.DataTermino := Query.FieldByName('DATA_TERMINO').AsDateTime;
+          if not Query.FieldByName('USUARIO_LIBERACAO').IsNull then
+            Result.UsuarioLiberacao := Query.FieldByName('USUARIO_LIBERACAO').AsLargeInt;
 
-        Result.DataCadastro := Query.FieldByName('DATA_CADASTRO').AsDateTime;
+          if not Query.FieldByName('DATA_INICIO').IsNull then
+            Result.DataInicio := Query.FieldByName('DATA_INICIO').AsDateTime;
 
-        if not Query.FieldByName('DATA_LIBERACAO').IsNull then
-          Result.DataLiberacao := Query.FieldByName('DATA_LIBERACAO').AsDateTime;
+          if not Query.FieldByName('DATA_TERMINO').IsNull then
+            Result.DataTermino := Query.FieldByName('DATA_TERMINO').AsDateTime;
 
-        if not Query.FieldByName('JUSTIFICATIVA_LIBERACAO').IsNull then
-          Result.JustificativaLiberacao :=
-            Query.FieldByName('JUSTIFICATIVA_LIBERACAO').AsString;
+          Result.DataCadastro := Query.FieldByName('DATA_CADASTRO').AsDateTime;
 
-        // Buscar os itens da conferência
-        QueryItens := Banco.CriarQuery(
-          'SELECT * FROM CONFERENCIA_NF_ITENS ' +
-          'WHERE CODIGO_CONFERENCIA = :CODIGO ' +
-          'ORDER BY ITEM'
-        );
+          if not Query.FieldByName('DATA_LIBERACAO').IsNull then
+            Result.DataLiberacao := Query.FieldByName('DATA_LIBERACAO').AsDateTime;
 
-        try
-          QueryItens.ParamByName('CODIGO').AsLargeInt := Result.Codigo;
-          QueryItens.Open;
+          if not Query.FieldByName('JUSTIFICATIVA_LIBERACAO').IsNull then
+            Result.JustificativaLiberacao := Query.FieldByName('JUSTIFICATIVA_LIBERACAO').AsString;
 
-          while not QueryItens.EOF do
-          begin
-            Item := TConferenciaItemModel.Create;
-            try
-              Item.Codigo := QueryItens.FieldByName('CODIGO').AsLargeInt;
-              Item.CodigoConferencia := QueryItens.FieldByName('CODIGO_CONFERENCIA').AsLargeInt;
-              Item.Item := QueryItens.FieldByName('ITEM').AsInteger;
+          // Buscar os itens da conferência
+          QueryItens := Banco.CriarQuery(
+            'SELECT * FROM CONFERENCIA_NF_ITENS ' +
+            'WHERE CODIGO_CONFERENCIA = :CODIGO ' +
+            'AND STATUS <> ''PENDENTE'' ' +
+            'ORDER BY ITEM');
 
-              if not QueryItens.FieldByName('CODIGO_ENDERECAMENTO').IsNull then
-                Item.CodigoEnderecamento := QueryItens.FieldByName('CODIGO_ENDERECAMENTO').AsString;
+          try
+            QueryItens.ParamByName('CODIGO').AsLargeInt := Result.Codigo;
+            QueryItens.Open;
 
-              if not QueryItens.FieldByName('ENDERECO').IsNull then
-                Item.Endereco := QueryItens.FieldByName('ENDERECO').AsString;
+            while not QueryItens.EOF do
+            begin
+              Item := TConferenciaItemModel.Create;
+              try
+                Item.Codigo := QueryItens.FieldByName('CODIGO').AsLargeInt;
+                Item.CodigoConferencia := QueryItens.FieldByName('CODIGO_CONFERENCIA').AsLargeInt;
+                Item.Item := QueryItens.FieldByName('ITEM').AsInteger;
 
-              Item.CodigoProduto := QueryItens.FieldByName('CODIGO_PRODUTO').AsLargeInt;
-              Item.CodigoBarra := QueryItens.FieldByName('CODIGO_BARRA').AsLargeInt;
+                if not QueryItens.FieldByName('NOME').IsNull then
+                  Item.Nome := QueryItens.FieldByName('NOME').AsString;
 
-              Item.QuantidadeEsperada := QueryItens.FieldByName('QUANTIDADE_ESPERADA').AsFloat;
+                if not QueryItens.FieldByName('CODIGO_ENDERECAMENTO').IsNull then
+                  Item.CodigoEnderecamento := QueryItens.FieldByName('CODIGO_ENDERECAMENTO').AsString;
 
-              Item.QuantidadeConferida := QueryItens.FieldByName('QUANTIDADE_CONFERIDA').AsFloat;
+                if not QueryItens.FieldByName('ENDERECO').IsNull then
+                  Item.Endereco := QueryItens.FieldByName('ENDERECO').AsString;
 
-              Item.Status := QueryItens.FieldByName('STATUS').AsString;
+                Item.CodigoProduto := QueryItens.FieldByName('CODIGO_PRODUTO').AsLargeInt;
+                Item.CodigoBarra := QueryItens.FieldByName('CODIGO_BARRA').AsLargeInt;
 
-              if not QueryItens.FieldByName('UNIDADE').IsNull then
-                Item.Unidade := QueryItens.FieldByName('UNIDADE').AsString;
+                Item.QuantidadeEsperada := QueryItens.FieldByName('QUANTIDADE_ESPERADA').AsFloat;
 
-              Item.FatorConversao := QueryItens.FieldByName('FATOR_CONVERSAO').AsFloat;
+                Item.QuantidadeConferida := QueryItens.FieldByName('QUANTIDADE_CONFERIDA').AsFloat;
 
-              Result.Itens.Add(Item);
-              Item := nil;
-            finally
-              Item.Free;
+                Item.Status := QueryItens.FieldByName('STATUS').AsString;
+
+                if not QueryItens.FieldByName('UNIDADE').IsNull then
+                  Item.Unidade := QueryItens.FieldByName('UNIDADE').AsString;
+
+                Item.FatorConversao := QueryItens.FieldByName('FATOR_CONVERSAO').AsFloat;
+
+                Result.Itens.Add(Item);
+                Item := nil;
+              finally
+                Item.Free;
+              end;
+
+              QueryItens.Next;
             end;
 
-            QueryItens.Next;
+          finally
+            QueryItens.Free;
           end;
 
-        finally
-          QueryItens.Free;
         end;
 
+      finally
+        Query.Free;
       end;
 
-    finally
-      Query.Free;
+    except
+      Result.Free;
+      Result := nil;
+      raise;
     end;
-
-  except
-    Result.Free;
-    Result := nil;
-    raise;
-  end;
-
-
   finally
     Banco.Free;
   end;
@@ -328,6 +330,158 @@ begin
   finally
     if ABanco = nil then
       Banco.Free;
+  end;
+end;
+
+function TConferenciaRepository.BuscarCabecalhoPorIdELoja(AIdConferencia: Int64;
+  ACodLoja: Integer; const ACorrelationId: string): TConferenciaModel;
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
+begin
+  Result := nil;
+  Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    try
+      Banco.Conectar;
+      Query := Banco.CriarQuery(
+        'SELECT CODIGO, CODOPERACAOAPP, TOKENNOTA, CODLOJA, NUMERONF, STATUS ' +
+        'FROM CONFERENCIA_NF ' +
+        'WHERE CODIGO = :CODIGO AND CODLOJA = :CODLOJA'
+      );
+      try
+        Query.ParamByName('CODIGO').AsLargeInt := AIdConferencia;
+        Query.ParamByName('CODLOJA').AsInteger := ACodLoja;
+        Query.Open;
+
+        if not Query.IsEmpty then
+        begin
+          Result := TConferenciaModel.Create;
+          Result.Codigo := Query.FieldByName('CODIGO').AsLargeInt;
+          if not Query.FieldByName('CODOPERACAOAPP').IsNull then
+            Result.CodOperacaoApp := Query.FieldByName('CODOPERACAOAPP').AsString;
+          if not Query.FieldByName('TOKENNOTA').IsNull then
+            Result.TokenNota := Query.FieldByName('TOKENNOTA').AsString;
+          Result.CodLoja := Query.FieldByName('CODLOJA').AsLargeInt;
+          if not Query.FieldByName('NUMERONF').IsNull then
+            Result.NumeroNF := Query.FieldByName('NUMERONF').AsString;
+          if not Query.FieldByName('STATUS').IsNull then
+            Result.Status := Query.FieldByName('STATUS').AsString;
+        end;
+      finally
+        Query.Free;
+      end;
+    except
+      Result.Free;
+      Result := nil;
+      raise;
+    end;
+  finally
+    Banco.Free;
+  end;
+end;
+
+function TConferenciaRepository.BuscarItemPorCodigo(AIdConferencia: Int64;
+  const ACodigoEnderecamento, ACodigoBarras: string;
+  const ACorrelationId: String): TConferenciaItemModel;
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
+  EnderecamentoLimpo, BarrasLimpo: string;
+  TemEnderecamento, TemBarras: Boolean;
+  CodigoBarraNum: Int64;
+begin
+  Result := nil;
+
+  EnderecamentoLimpo := Trim(ACodigoEnderecamento);
+  BarrasLimpo := Trim(ACodigoBarras);
+  TemEnderecamento := EnderecamentoLimpo <> '';
+  TemBarras := (BarrasLimpo <> '') and TryStrToInt64(BarrasLimpo, CodigoBarraNum);
+
+  if (not TemEnderecamento) and (not TemBarras) then
+    Exit;
+
+  Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    Banco.Conectar;
+
+    Query := Banco.CriarQuery(
+      'SELECT * FROM CONFERENCIA_NF_ITENS ' +
+      'WHERE CODIGO_CONFERENCIA = :CODIGO_CONFERENCIA ' +
+      'AND ( ' +
+      '  (:TEM_ENDERECAMENTO = 1 AND CODIGO_ENDERECAMENTO = :CODIGO_ENDERECAMENTO) ' +
+      '  OR ' +
+      '  (:TEM_BARRAS = 1 AND CODIGO_BARRA = :CODIGO_BARRAS) ' +
+      ')'
+    );
+
+    try
+      Query.ParamByName('CODIGO_CONFERENCIA').AsLargeInt := AIdConferencia;
+
+      if TemEnderecamento then
+      begin
+        Query.ParamByName('TEM_ENDERECAMENTO').AsInteger := 1;
+        Query.ParamByName('CODIGO_ENDERECAMENTO').AsString := EnderecamentoLimpo;
+      end
+      else
+      begin
+        Query.ParamByName('TEM_ENDERECAMENTO').AsInteger := 0;
+        Query.ParamByName('CODIGO_ENDERECAMENTO').AsString := '';
+      end;
+
+      if TemBarras then
+      begin
+        Query.ParamByName('TEM_BARRAS').AsInteger := 1;
+        Query.ParamByName('CODIGO_BARRAS').AsLargeInt := CodigoBarraNum;
+      end
+      else
+      begin
+        Query.ParamByName('TEM_BARRAS').AsInteger := 0;
+        Query.ParamByName('CODIGO_BARRAS').AsLargeInt := 0;
+      end;
+
+      Query.Open;
+
+      if not Query.IsEmpty then
+      begin
+        Result := TConferenciaItemModel.Create;
+        try
+          Result.Codigo := Query.FieldByName('CODIGO').AsLargeInt;
+          Result.CodigoConferencia := Query.FieldByName('CODIGO_CONFERENCIA').AsLargeInt;
+          Result.Item := Query.FieldByName('ITEM').AsInteger;
+          if not Query.FieldByName('NOME').IsNull then
+            Result.Nome := Query.FieldByName('NOME').AsString;
+          if not Query.FieldByName('CODIGO_ENDERECAMENTO').IsNull then
+            Result.CodigoEnderecamento := Query.FieldByName('CODIGO_ENDERECAMENTO').AsString;
+          if not Query.FieldByName('ENDERECO').IsNull then
+            Result.Endereco := Query.FieldByName('ENDERECO').AsString;
+          if not Query.FieldByName('CODIGO_PRODUTO').IsNull then
+            Result.CodigoProduto := Query.FieldByName('CODIGO_PRODUTO').AsLargeInt;
+          if not Query.FieldByName('CODIGO_BARRA').IsNull then
+            Result.CodigoBarra := Query.FieldByName('CODIGO_BARRA').AsLargeInt;
+          if not Query.FieldByName('QUANTIDADE_ESPERADA').IsNull then
+            Result.QuantidadeEsperada := Query.FieldByName('QUANTIDADE_ESPERADA').AsFloat;
+          if not Query.FieldByName('QUANTIDADE_CONFERIDA').IsNull then
+            Result.QuantidadeConferida := Query.FieldByName('QUANTIDADE_CONFERIDA').AsFloat;
+          if not Query.FieldByName('STATUS').IsNull then
+            Result.Status := Query.FieldByName('STATUS').AsString;
+          if not Query.FieldByName('UNIDADE').IsNull then
+            Result.Unidade := Query.FieldByName('UNIDADE').AsString;
+          if not Query.FieldByName('FATOR_CONVERSAO').IsNull then
+            Result.FatorConversao := Query.FieldByName('FATOR_CONVERSAO').AsFloat;
+        except
+          Result.Free;
+          Result := nil;
+          raise;
+        end;
+      end;
+
+    finally
+      Query.Free;
+    end;
+
+  finally
+    Banco.Free;
   end;
 end;
 

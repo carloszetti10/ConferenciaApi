@@ -6,7 +6,7 @@ interface
 
 uses
   SysUtils, uConferenciaDTO, uConferenciaRepository, uConfig, uCriptografia, uJwtService, uLogger,
-  uValidacoes, uConferenciaModel, uTrasacao;
+  uValidacoes, uConferenciaModel, uTrasacao,uConferenciaItemModel;
 
 type
   TResultadoGerarToken = record
@@ -25,6 +25,14 @@ type
     Resposta: TIniciarConferenciaResponseDTO;
   end;
 
+  TResultadoValidarProduto = record
+    Sucesso: Boolean;
+    HttpStatus: Integer;
+    CodigoErro: string;
+    MensagemErro: string;
+    Resposta: TValidarProdutoRespostaDTO;
+  end;
+
 
   { TConferenciaService }
 
@@ -36,6 +44,7 @@ type
     destructor Destroy; override;
     function IniciarConferencia(const ADados: TIniciarConferenciaDTO; const ACorrelationId: string; userLogado : Integer): TResultadoIniciarConferencia;
     function GerarToken(const ADados: TGerarTokenDto; const ACorrelationId: string): TResultadoGerarToken;
+    function ValidarProduto(const ADados: TValidarProdutoDTO;const ACorrelationId: string): TResultadoValidarProduto;
   end;
 
 implementation
@@ -195,6 +204,82 @@ begin
   Result.Resposta.Token := TokenGerado;
   Result.Resposta.NumeroNota := NumeroNotaLimpo;
   Result.Resposta.CodLoja := ADados.CodLoja;
+end;
+
+function TConferenciaService.ValidarProduto(const ADados: TValidarProdutoDTO;const ACorrelationId: string): TResultadoValidarProduto;
+var
+  Conferencia: TConferenciaModel;
+  Produto: TConferenciaItemModel;
+  CodigoEnderecamento: string;
+  CodigoBarras: string;
+  StatusAtual: string;
+begin
+  Result := Default(TResultadoValidarProduto);
+
+  if (ADados.IdConferencia <= 0) or (ADados.CodLoja <= 0) then
+  begin
+    Result.HttpStatus := 400;
+    Result.CodigoErro := 'DADOS_INVALIDOS';
+    Result.MensagemErro := 'ID da conferência e código da loja são obrigatórios.';
+    Exit;
+  end;
+
+  Conferencia := nil;
+  Produto := nil;
+
+  CodigoEnderecamento := Trim(ADados.CodigoEnderecamento);
+  CodigoBarras := Trim(ADados.CodigoBarras);
+
+  try
+    // Validar existencia, loja e status da conferencia
+    Conferencia := FRepository.BuscarCabecalhoPorIdELoja(ADados.IdConferencia, ADados.CodLoja, ACorrelationId);
+    if Conferencia = nil then
+    begin
+      Result.HttpStatus := 404;
+      Result.CodigoErro := 'CONFERENCIA_NAO_ENCONTRADA';
+      Result.MensagemErro := 'Conferência não encontrada.';
+      TLogger.Aviso(Format('Service: conferencia %d nao encontrada para a loja %d.', [ADados.IdConferencia, ADados.CodLoja]), ACorrelationId);
+      Exit;
+    end;
+
+    StatusAtual := UpperCase(Trim(Conferencia.Status));
+    if (StatusAtual = 'FINALIZADA') or (StatusAtual = 'CANCELADA') or (StatusAtual = 'CONFERIDA') or (StatusAtual = 'PROCESSADA') then
+    begin
+      Result.HttpStatus := 409;
+      Result.CodigoErro := 'SESSAO_ENCERRADA';
+      Result.MensagemErro := 'Conferência está ' + LowerCase(StatusAtual) + ' e não pode validar produtos.';
+      TLogger.Aviso(Format('Service: conferencia %d com status %s; validacao de produto bloqueada.', [Conferencia.Codigo, Conferencia.Status]), ACorrelationId);
+      Exit;
+    end;
+
+    // Buscar produto dentro da conferência
+    Produto := FRepository.BuscarItemPorCodigo(ADados.IdConferencia,CodigoEnderecamento,CodigoBarras,ACorrelationId);
+
+    if Produto = nil then
+    begin
+      Result.HttpStatus := 404;
+      Result.CodigoErro := 'PRODUTO_NAO_ENCONTRADO';
+      Result.MensagemErro :='Produto não encontrado na conferência.';
+
+      TLogger.Aviso(Format('Service: produto nao encontrado na conferencia %d.',[ADados.IdConferencia]), ACorrelationId);
+      Exit;
+    end;
+
+
+    // Produto encontrado e validado
+    Result.Sucesso := True;
+    Result.HttpStatus := 200;
+    Result.Resposta.Sucesso := True;
+
+    // Transferir propriedade para a resposta
+    Result.Resposta.Produto := Produto;
+    Produto := nil;
+
+    TLogger.Info(Format('Service: produto %d validado na conferencia %d.',[ Result.Resposta.Produto.CodigoProduto, ADados.IdConferencia]), ACorrelationId);
+  finally
+    Conferencia.Free;
+    Produto.Free;
+  end;
 end;
 
 end.

@@ -1,4 +1,4 @@
-unit uconferenciaItemModel;
+unit uConferenciaItemModel;
 
 {$MODE DELPHI}{$H+}
 
@@ -9,6 +9,7 @@ type
   private
     FCodigo: Int64;
     FCodigoConferencia: Int64;
+    FNome: string;
     FItem: Integer;
     FCodigoEnderecamento: string;
     FCodigoProduto: Int64;
@@ -22,6 +23,7 @@ type
   public
     property Codigo: Int64 read FCodigo write FCodigo;
     property CodigoConferencia: Int64 read FCodigoConferencia write FCodigoConferencia;
+    property Nome: string read FNome write FNome;
     property Item: Integer read FItem write FItem;
     property CodigoEnderecamento: string read FCodigoEnderecamento write FCodigoEnderecamento;
     property CodigoProduto: Int64 read FCodigoProduto write FCodigoProduto;

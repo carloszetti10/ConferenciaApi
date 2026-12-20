@@ -8,8 +8,7 @@ uses
   SysUtils, Classes, SyncObjs, Horse,
   uConfig, uLogger, uErrorMiddleware, uAuthMiddleware, uPermissaoMiddleware,
   uHealthController, uTesteFluxoController,
-  uAuthController, uProdutoController, uEnderecoController,
-  uNotaFiscalController, uConferenciaController,
+  uAuthController, uConferenciaController,
   uJsonUtils;
 
 procedure RegistrarRotas;
@@ -157,12 +156,13 @@ begin
   // Rotas  conferencias
   THorse.Post('/api/v1/conferencias/gerarToken', [AuthMiddleware], PostGerarTokenConferencia);
   THorse.Post('/api/v1/conferencias/iniciar', [AuthMiddleware, PermissaoConferenciaIniciar], PostIniciarConferencia);
+  THorse.Post('/api/v1/conferencias/:id/validar-produto',[AuthMiddleware, PermissaoConferenciaGuardar], PostValidarProdutoConferencia);
 
 
   // Rotas protegidas (AuthMiddleware -> PermissaoMiddleware -> Controller)
-  THorse.Get('/api/v1/produtos/:codigoBarras', [AuthMiddleware, PermissaoConferenciaVisualizar], GetProdutoPorCodigoBarras);
-  THorse.Get('/api/v1/enderecos/:id', [AuthMiddleware, PermissaoConferenciaVisualizar], GetEndereco);
-  THorse.Get('/api/v1/notas-fiscais/pendentes', [AuthMiddleware, PermissaoConferenciaVisualizar], GetNotasPendentes);
+ // THorse.Get('/api/v1/produtos/:codigoBarras', [AuthMiddleware, PermissaoConferenciaVisualizar], GetProdutoPorCodigoBarras);
+ // THorse.Get('/api/v1/enderecos/:id', [AuthMiddleware, PermissaoConferenciaVisualizar], GetEndereco);
+  //THorse.Get('/api/v1/notas-fiscais/pendentes', [AuthMiddleware, PermissaoConferenciaVisualizar], GetNotasPendentes);
 
   // Fallback 404
   THorse.All('/*', RotaNaoEncontrada);
