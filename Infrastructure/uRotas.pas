@@ -149,9 +149,10 @@ begin
     TLogger.Aviso('Rota de diagnostico /api/v1/teste-erro HABILITADA (AMBIENTE=DESENVOLVIMENTO).');
   end;
 
-  // Rotas publicas de autenticacao (emissao e renovacao de JWT)
+  // Rotas de autenticacao (emissao, renovacao e revogacao de JWT)
   THorse.Post('/api/v1/auth/login', PostLogin);
   THorse.Post('/api/v1/auth/refresh', PostRefresh);
+  THorse.Post('/api/v1/auth/logout', [AuthMiddleware], PostLogout);
 
   // Rotas  conferencias
   THorse.Post('/api/v1/conferencias/gerarToken', [AuthMiddleware], PostGerarTokenConferencia);

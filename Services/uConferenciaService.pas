@@ -6,7 +6,7 @@ interface
 
 uses
   SysUtils, uConferenciaDTO, uConferenciaRepository, uConfig, uCriptografia, uJwtService, uLogger,
-  uValidacoes,uConferenciaModel;
+  uValidacoes, uConferenciaModel, uTrasacao;
 
 type
   TResultadoGerarToken = record
@@ -56,9 +56,9 @@ function TConferenciaService.IniciarConferencia(
   const ADados: TIniciarConferenciaDTO; const ACorrelationId: string;
   userLogado: Integer): TResultadoIniciarConferencia;
 var
-  idOperacaoLimpa, TokenLimpo : String;
+  idOperacaoLimpa, TokenLimpo, StatusAtual : String;
   Conferencia: TConferenciaModel;
-
+  Transacao: TTransacao;
 begin
   Result := Default(TResultadoIniciarConferencia);
   Result.Sucesso := False;
@@ -84,7 +84,70 @@ begin
       Exit
     end;
 
+    //verificar se o status atual pode alterar
+    StatusAtual := UpperCase(Trim(Conferencia.Status));
+    if (StatusAtual = 'FINALIZADA') or (StatusAtual = 'CANCELADA') or (StatusAtual = 'CONFERIDA') or (StatusAtual = 'PROCESSADA') then
+    begin
+      TLogger.Aviso(Format('Service: conferencia %d com status %s; inicio bloqueado.',[Conferencia.Codigo, Conferencia.Status]),ACorrelationId);
 
+      Result.HttpStatus := 409;
+      Result.CodigoErro := 'SESSAO_ENCERRADA';
+      Result.MensagemErro := 'Conferencia esta ' + LowerCase(StatusAtual) +' e nao pode ser iniciada.';
+      Exit;
+    end;
+
+    // verificar se id da operacao esta vazio entao vai ser inicio de uma conerencia
+    if Trim(Conferencia.CodOperacaoApp) = '' then
+    begin
+      Transacao := TTransacao.Create(ACorrelationId);
+      try
+        Transacao.Iniciar;
+        try
+          FRepository.InserirIdOperacao(idOperacaoLimpa, Conferencia.Codigo, ACorrelationId, Transacao.Banco);
+          FRepository.AlterarStatus('EM_CONFERENCIA', Conferencia.Codigo, ACorrelationId, Transacao.Banco);
+          FRepository.InserirUsuarioInicio(Conferencia.Codigo, userLogado, ACorrelationId, Transacao.Banco);
+          FRepository.InserirDataInicio(Conferencia.Codigo, ACorrelationId, Transacao.Banco);
+
+          Transacao.Commit;
+        except
+          Transacao.Rollback;
+          raise;
+        end;
+      finally
+        Transacao.Free;
+      end;
+
+      Conferencia.CodOperacaoApp := idOperacaoLimpa;
+      Conferencia.Status := 'EM_CONFERENCIA';
+      Conferencia.UsuarioInicio := userLogado;
+      Result.Resposta.Retomada := False;
+
+      //registrar logs
+      TLogger.Info(Format('Service: idOperacao %s inserido na conferencia de codigo: %d.', [idOperacaoLimpa, Conferencia.Codigo]), ACorrelationId);
+    end
+    else
+    begin
+      // verificar se o id operacao e igual ao enviado
+      if not SameText(Trim(Conferencia.CodOperacaoApp), idOperacaoLimpa) then
+      begin
+        TLogger.Aviso(Format('Service: conferencia %d ja esta em uso pela operacao %s (recebido=%s).',[Conferencia.Codigo, Conferencia.CodOperacaoApp, idOperacaoLimpa]), ACorrelationId);
+        Result.HttpStatus := 409;
+        Result.CodigoErro := 'CONFERENCIA_EM_USO';
+        Result.MensagemErro := 'Esta conferencia ja esta em andamento em outra sessao.';
+        Exit;
+      end;
+
+      Result.Resposta.Retomada := True;
+      TLogger.Info(Format('Service: retomada da conferencia de codigo %d com idOperacao %s.',[Conferencia.Codigo, Conferencia.CodOperacaoApp]), ACorrelationId);
+    end;
+
+    Result.Sucesso := True;
+    Result.HttpStatus := 200;
+    Result.Resposta.Sucesso := True;
+    Result.Resposta.IdOperacao := idOperacaoLimpa;
+    // Transfere a posse do objeto para o DTO de resposta (o Controller libera no finally)
+    Result.Resposta.Conferencia := Conferencia;
+    Conferencia := nil;
 
   finally
     Conferencia.Free;

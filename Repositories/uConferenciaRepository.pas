@@ -17,6 +17,10 @@ type
     procedure SalvarTokenConferencia(ACodLoja: Integer; const ANumeroNota, AToken, ACorrelationId: string);
 
     function BuscarPeloTokenELoja(const AToken: string; ACodLoja: Integer;const ACorrelationId: string): TConferenciaModel;
+    procedure InserirIdOperacao(const AIdOperacao : String; AIdConferencia: Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
+    procedure AlterarStatus(const AStatus: string; AIdConferencia: Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
+    procedure InserirUsuarioInicio(AIdConferencia, AIdUsuario: Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
+    procedure InserirDataInicio(AIdConferencia : Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
   end;
 
 implementation
@@ -78,7 +82,6 @@ begin
     Banco.Free;
   end;
 end;
-
 
 function TConferenciaRepository.BuscarPeloTokenELoja(
   const AToken: string;
@@ -167,25 +170,24 @@ begin
               Item.Item := QueryItens.FieldByName('ITEM').AsInteger;
 
               if not QueryItens.FieldByName('CODIGO_ENDERECAMENTO').IsNull then
-                Item.CodigoEnderecamento :=
-                  QueryItens.FieldByName('CODIGO_ENDERECAMENTO').AsString;
+                Item.CodigoEnderecamento := QueryItens.FieldByName('CODIGO_ENDERECAMENTO').AsString;
+
+              if not QueryItens.FieldByName('ENDERECO').IsNull then
+                Item.Endereco := QueryItens.FieldByName('ENDERECO').AsString;
 
               Item.CodigoProduto := QueryItens.FieldByName('CODIGO_PRODUTO').AsLargeInt;
               Item.CodigoBarra := QueryItens.FieldByName('CODIGO_BARRA').AsLargeInt;
 
-              Item.QuantidadeEsperada :=
-                QueryItens.FieldByName('QUANTIDADE_ESPERADA').AsFloat;
+              Item.QuantidadeEsperada := QueryItens.FieldByName('QUANTIDADE_ESPERADA').AsFloat;
 
-              Item.QuantidadeConferida :=
-                QueryItens.FieldByName('QUANTIDADE_CONFERIDA').AsFloat;
+              Item.QuantidadeConferida := QueryItens.FieldByName('QUANTIDADE_CONFERIDA').AsFloat;
 
               Item.Status := QueryItens.FieldByName('STATUS').AsString;
 
               if not QueryItens.FieldByName('UNIDADE').IsNull then
                 Item.Unidade := QueryItens.FieldByName('UNIDADE').AsString;
 
-              Item.FatorConversao :=
-                QueryItens.FieldByName('FATOR_CONVERSAO').AsFloat;
+              Item.FatorConversao := QueryItens.FieldByName('FATOR_CONVERSAO').AsFloat;
 
               Result.Itens.Add(Item);
               Item := nil;
@@ -217,6 +219,118 @@ begin
     Banco.Free;
   end;
 end;
+
+procedure TConferenciaRepository.InserirIdOperacao(const AIdOperacao: String;
+  AIdConferencia: Int64; const ACorrelationId: string; ABanco: TConexaoBanco);
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
+begin
+  if ABanco <> nil then
+    Banco := ABanco
+  else
+    Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    if ABanco = nil then
+      Banco.Conectar;
+    Query := Banco.CriarQuery(
+      'UPDATE CONFERENCIA_NF SET CODOPERACAOAPP = :CODOPERACAO WHERE CODIGO = :ID');
+    try
+      Query.ParamByName('CODOPERACAO').AsString := AIdOperacao;
+      Query.ParamByName('ID').AsLargeInt := AIdConferencia;
+      Query.ExecSQL;
+    finally
+      Query.Free;
+    end;
+  finally
+    if ABanco = nil then
+      Banco.Free;
+  end;
+end;
+
+procedure TConferenciaRepository.AlterarStatus(const AStatus: string;
+  AIdConferencia: Int64; const ACorrelationId: string; ABanco: TConexaoBanco);
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
+begin
+  if ABanco <> nil then
+    Banco := ABanco
+  else
+    Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    if ABanco = nil then
+      Banco.Conectar;
+    Query := Banco.CriarQuery(
+      'UPDATE CONFERENCIA_NF SET STATUS = :STATUS WHERE CODIGO = :ID');
+    try
+      Query.ParamByName('STATUS').AsString := Trim(AStatus);
+      Query.ParamByName('ID').AsLargeInt := AIdConferencia;
+      Query.ExecSQL;
+    finally
+      Query.Free;
+    end;
+  finally
+    if ABanco = nil then
+      Banco.Free;
+  end;
+end;
+
+procedure TConferenciaRepository.InserirUsuarioInicio(AIdConferencia,
+  AIdUsuario: Int64; const ACorrelationId: string; ABanco: TConexaoBanco);
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
+begin
+  if ABanco <> nil then
+    Banco := ABanco
+  else
+    Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    if ABanco = nil then
+      Banco.Conectar;
+    Query := Banco.CriarQuery(
+      'UPDATE CONFERENCIA_NF SET USUARIO_INICIO = :USUARIO WHERE CODIGO = :ID');
+    try
+      Query.ParamByName('USUARIO').AsLargeInt := AIdUsuario;
+      Query.ParamByName('ID').AsLargeInt := AIdConferencia;
+      Query.ExecSQL;
+    finally
+      Query.Free;
+    end;
+  finally
+    if ABanco = nil then
+      Banco.Free;
+  end;
+end;
+
+procedure TConferenciaRepository.InserirDataInicio(AIdConferencia: Int64;
+  const ACorrelationId: string; ABanco: TConexaoBanco);
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
+begin
+  if ABanco <> nil then
+    Banco := ABanco
+  else
+    Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    if ABanco = nil then
+      Banco.Conectar;
+    Query := Banco.CriarQuery(
+      'UPDATE CONFERENCIA_NF SET DATA_INICIO = SYSUTCDATETIME() WHERE CODIGO = :ID AND DATA_INICIO IS NULL');
+    try
+      Query.ParamByName('ID').AsLargeInt := AIdConferencia;
+      Query.ExecSQL;
+    finally
+      Query.Free;
+    end;
+  finally
+    if ABanco = nil then
+      Banco.Free;
+  end;
+end;
+
 
 
 

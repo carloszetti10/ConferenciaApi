@@ -5,7 +5,7 @@ unit uJwtService;
 interface
 
 uses
-  Windows, SysUtils, Classes, DateUtils, fpjson, base64, fpjwt,
+  Windows, SysUtils, Classes, SyncObjs, DateUtils, fpjson, base64, fpjwt,
   uCriptografia, uValidacoes;
 
 const
@@ -94,9 +94,21 @@ type
       ALoja: Integer; const APerfil, ASegredo: string; AValidadeSegundos: Integer = 604800): string;
     class function ValidarToken(const AToken, ASegredo: string): TResultadoValidacaoJwt;
     class function ValidarRefreshToken(const AToken, ASegredo: string): TResultadoValidacaoJwt;
+    class procedure RevogarJti(const AJti: string; AExpiraEm: Int64);
+    class function JtiEstaRevogado(const AJti: string): Boolean;
   end;
 
 implementation
+
+type
+  TItemJwtRevogado = record
+    Jti: string;
+    ExpiraEm: Int64;
+  end;
+
+var
+  FBlacklistLock: TCriticalSection;
+  FJwtRevogados: array of TItemJwtRevogado;
 
 function BytesParaBase64Url(const ABytes: TBytes): string;
 var
@@ -319,6 +331,13 @@ begin
       Exit;
     end;
 
+    if JtiEstaRevogado(Claims.jti) then
+    begin
+      Result.Status := jwtAssinaturaInvalida;
+      Result.MensagemErro := 'Token JWT revogado.';
+      Exit;
+    end;
+
     Result.Valido := True;
     Result.Status := jwtValido;
     Result.Dados.CodigoUsuario := CodigoUser;
@@ -342,5 +361,74 @@ class function TJwtService.ValidarRefreshToken(const AToken, ASegredo: string): 
 begin
   Result := ValidarTokenComTipo(AToken, 'refresh', ASegredo);
 end;
+
+class procedure TJwtService.RevogarJti(const AJti: string; AExpiraEm: Int64);
+var
+  JtiLimpo: string;
+  Agora: Int64;
+  I, N, Escrita: Integer;
+begin
+  JtiLimpo := Trim(AJti);
+  if (JtiLimpo = '') or (FBlacklistLock = nil) then
+    Exit;
+
+  Agora := AgoraUnixUtc;
+  FBlacklistLock.Enter;
+  try
+    // Remove entradas ja expiradas para manter a lista enxuta
+    Escrita := 0;
+    for I := 0 to High(FJwtRevogados) do
+    begin
+      if FJwtRevogados[I].ExpiraEm > Agora then
+      begin
+        if FJwtRevogados[I].Jti = JtiLimpo then
+          Exit;
+        if Escrita <> I then
+          FJwtRevogados[Escrita] := FJwtRevogados[I];
+        Inc(Escrita);
+      end;
+    end;
+    SetLength(FJwtRevogados, Escrita);
+
+    N := Length(FJwtRevogados);
+    SetLength(FJwtRevogados, N + 1);
+    FJwtRevogados[N].Jti := JtiLimpo;
+    FJwtRevogados[N].ExpiraEm := AExpiraEm;
+  finally
+    FBlacklistLock.Leave;
+  end;
+end;
+
+class function TJwtService.JtiEstaRevogado(const AJti: string): Boolean;
+var
+  JtiLimpo: string;
+  Agora: Int64;
+  I: Integer;
+begin
+  Result := False;
+  JtiLimpo := Trim(AJti);
+  if (JtiLimpo = '') or (FBlacklistLock = nil) then
+    Exit;
+
+  Agora := AgoraUnixUtc;
+  FBlacklistLock.Enter;
+  try
+    for I := 0 to High(FJwtRevogados) do
+    begin
+      if (FJwtRevogados[I].Jti = JtiLimpo) and (FJwtRevogados[I].ExpiraEm > Agora) then
+        Exit(True);
+    end;
+  finally
+    FBlacklistLock.Leave;
+  end;
+end;
+
+initialization
+  FBlacklistLock := TCriticalSection.Create;
+  SetLength(FJwtRevogados, 0);
+
+finalization
+  SetLength(FJwtRevogados, 0);
+  FreeAndNil(FBlacklistLock);
 
 end.

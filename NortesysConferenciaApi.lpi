@@ -185,6 +185,10 @@
         <IsPartOfProject Value="True"/>
         <UnitName Value="uconferenciaItemModel"/>
       </Unit>
+      <Unit>
+        <Filename Value="Utils\uTrasacao.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

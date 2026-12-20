@@ -5,21 +5,25 @@ unit uProdutoRepository;
 interface
 
 uses
-  SysUtils, ZDataset, uDatabase, uProdutoModel;
+  SysUtils, ZDataset, uDatabase,uconferenciaItemModel;
 
 type
   (*
     Repositorio de produtos.
     TODO: Mapear tabela e colunas reais de produtos/codigos de barras do ERP Nortesys.
   *)
+
+  { TProdutoRepository }
+
   TProdutoRepository = class
   public
-    function BuscarPorCodigoBarras(const ACodigoBarras, ACorrelationId: string): TProdutoModel;
+    function BuscarPorCodigoBarras(const ACodigoBarras, ACorrelationId: string): TConferenciaItemModel;
   end;
 
 implementation
 
-function TProdutoRepository.BuscarPorCodigoBarras(const ACodigoBarras, ACorrelationId: string): TProdutoModel;
+function TProdutoRepository.BuscarPorCodigoBarras(const ACodigoBarras,
+  ACorrelationId: string): TConferenciaItemModel;
 begin
   Result := nil;
   // TODO: Implementar usando TConexaoBanco.Create(ACorrelationId) e TZQuery parametrizada.

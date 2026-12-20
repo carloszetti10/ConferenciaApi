@@ -40,26 +40,29 @@ begin
 
   //pega o id do user da acao
   Contexto := ObterUsuarioAutenticado(Req);
-  CodUser:=Contexto.CodigoUsuario;
+  if Contexto <> nil then
+    CodUser := Contexto.CodigoUsuario
+  else
+    CodUser := 0;
+
   if Dto.CodLoja <= 0 then
   begin
     if Contexto <> nil then
       Dto.CodLoja := Contexto.Loja;
   end;
 
+  Resultado := Default(TResultadoIniciarConferencia);
   Service := TConferenciaService.Create;
   try
-    //Resultado := Service.IniciarConferencia();
+    Resultado := Service.IniciarConferencia(Dto, CorrelationId, CodUser);
+    if Resultado.Sucesso then
+      EnviarJson(Res, Resultado.HttpStatus, IniciarConferenciaResponseParaJson(Resultado.Resposta))
+    else
+      EnviarJson(Res, Resultado.HttpStatus, CriarRespostaErro(Resultado.CodigoErro, Resultado.MensagemErro, CorrelationId));
   finally
+    Resultado.Resposta.Conferencia.Free;
     Service.Free;
   end;
-
-  if Resultado.Sucesso then
-    //EnviarJson(Res, Resultado.HttpStatus, GerarTokenResponseParaJson(Resultado.Resposta))
-  else
-    EnviarJson(Res, Resultado.HttpStatus, CriarRespostaErro(Resultado.CodigoErro, Resultado.MensagemErro, CorrelationId));
-
-  EnviarJson(Res, 501, CriarRespostaErro('NAO_IMPLEMENTADO', 'Endpoint de conferencia ainda nao implementado.', CorrelationId));
 end;
 
 procedure PostGerarTokenConferencia(Req: THorseRequest; Res: THorseResponse);

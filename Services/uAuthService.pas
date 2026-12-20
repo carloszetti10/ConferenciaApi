@@ -36,6 +36,8 @@ type
 
     function Autenticar(const ADados: TLoginRequestDTO; const ACorrelationId: string): TResultadoAutenticacao;
     function RenovarToken(const ADados: TRefreshRequestDTO; const ACorrelationId: string): TResultadoRefresh;
+    procedure RevogarSessao(const AJtiAccess: string; AExpiraEmAccess: Int64;
+      const ARefreshToken, ACorrelationId: string);
   end;
 
 implementation
@@ -258,6 +260,25 @@ begin
   finally
     Usuario.Free;
   end;
+end;
+
+procedure TAuthService.RevogarSessao(const AJtiAccess: string; AExpiraEmAccess: Int64;
+  const ARefreshToken, ACorrelationId: string);
+var
+  RefreshLimpo: string;
+  Validacao: TResultadoValidacaoJwt;
+begin
+  TJwtService.RevogarJti(AJtiAccess, AExpiraEmAccess);
+
+  RefreshLimpo := Trim(ARefreshToken);
+  if RefreshLimpo <> '' then
+  begin
+    Validacao := TJwtService.ValidarRefreshToken(RefreshLimpo, ConfigApi.JwtSegredo);
+    if Validacao.Valido then
+      TJwtService.RevogarJti(Validacao.Dados.Jti, Validacao.Dados.ExpiraEm);
+  end;
+
+  TLogger.Info('AuthService: sessao JWT revogada (logout).', ACorrelationId);
 end;
 
 end.

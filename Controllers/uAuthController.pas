@@ -5,10 +5,12 @@ unit uAuthController;
 interface
 
 uses
-  SysUtils, fpjson, Horse, uAuthDTO, uAuthService, uJsonUtils, uErrorMiddleware;
+  SysUtils, fpjson, Horse, uAuthDTO, uAuthService, uAuthMiddleware, uJwtService,
+  uJsonUtils, uErrorMiddleware;
 
 procedure PostLogin(Req: THorseRequest; Res: THorseResponse);
 procedure PostRefresh(Req: THorseRequest; Res: THorseResponse);
+procedure PostLogout(Req: THorseRequest; Res: THorseResponse);
 
 implementation
 
@@ -108,6 +110,53 @@ begin
   else
     EnviarJson(Res, Resultado.HttpStatus,
       CriarRespostaErro(Resultado.CodigoErro, Resultado.MensagemErro, CorrelationId));
+end;
+
+procedure PostLogout(Req: THorseRequest; Res: THorseResponse);
+var
+  JsonBody: TJSONObject;
+  Contexto: TContextoUsuario;
+  Service: TAuthService;
+  RefreshToken, CorrelationId: string;
+begin
+  CorrelationId := ObterCorrelationId(Req);
+  Contexto := ObterUsuarioAutenticado(Req);
+  if Contexto = nil then
+  begin
+    EnviarJson(Res, 401, CriarRespostaErro('NAO_AUTENTICADO', 'Usuario nao autenticado.', CorrelationId));
+    Exit;
+  end;
+
+  RefreshToken := '';
+  if Trim(Req.Body) <> '' then
+  begin
+    try
+      JsonBody := LerJsonCorpo(Req);
+    except
+      on E: Exception do
+      begin
+        EnviarJson(Res, 400, CriarRespostaErro('JSON_INVALIDO', E.Message, CorrelationId));
+        Exit;
+      end;
+    end;
+    if JsonBody <> nil then
+    begin
+      try
+        RefreshToken := JsonBody.Get('refreshToken', '');
+      finally
+        JsonBody.Free;
+      end;
+    end;
+  end;
+
+  Service := TAuthService.Create;
+  try
+    Service.RevogarSessao(Contexto.Jti, Contexto.ExpiraEm, RefreshToken, CorrelationId);
+  finally
+    Service.Free;
+  end;
+
+  EnviarJson(Res, 200, CriarRespostaSucesso('Logout realizado com sucesso.'));
 end;
 
 end.

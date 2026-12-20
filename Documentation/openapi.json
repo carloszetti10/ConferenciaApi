@@ -177,6 +177,43 @@
         }
       }
     },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["Autenticacao"],
+        "summary": "Revoga o token JWT atual (logout)",
+        "description": "Revoga o accessToken enviado no header Authorization (Bearer) e, opcionalmente, o refreshToken enviado no corpo.",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "example": {
+                "refreshToken": "<refresh_jwt_opcional>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logout realizado e token revogado com sucesso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": true,
+                  "mensagem": "Logout realizado com sucesso."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo JSON invalido (quando enviado)"
+          },
+          "401": {
+            "description": "Token de autenticacao ausente, invalido, expirado ou ja revogado"
+          }
+        }
+      }
+    },
     "/api/v1/produtos/{codigoBarras}": {
       "get": {
         "tags": ["Produtos (Planejado)"],
@@ -274,22 +311,72 @@
     },
     "/api/v1/conferencias/iniciar": {
       "post": {
-        "tags": ["Conferencias (Planejado)"],
-        "summary": "[NAO IMPLEMENTADO] Inicia uma conferencia",
+        "tags": ["Conferencias"],
+        "summary": "Inicia ou retoma uma conferencia de nota fiscal",
+        "description": "Inicia uma conferencia a partir do token da nota e idOperacao do aplicativo. Caso codLoja nao seja informado ou seja <= 0, utiliza a loja do token JWT autenticado. Se a conferencia ja estiver vinculada ao mesmo idOperacao, realiza retomada (retomada=true).",
         "security": [{ "BearerAuth": [] }],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "example": {
-                "numeroNota": "000123"
+                "token": "NFE-A1B2C3D4",
+                "idOperacao": "550e8400-e29b-41d4-a716-446655440000",
+                "codLoja": 1
               }
             }
           }
         },
         "responses": {
-          "501": {
-            "description": "Endpoint ainda nao implementado"
+          "200": {
+            "description": "Conferencia iniciada ou retomada com sucesso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": true,
+                  "retomada": false,
+                  "idOperacao": "550e8400-e29b-41d4-a716-446655440000",
+                  "conferencia": {
+                    "codigo": 1,
+                    "codOperacaoApp": "550e8400-e29b-41d4-a716-446655440000",
+                    "tokenNota": "NFE-A1B2C3D4",
+                    "codLoja": 1,
+                    "numeroNF": "000123",
+                    "status": "EM_CONFERENCIA",
+                    "itens": [
+                      {
+                        "codigo": 10,
+                        "codigoConferencia": 1,
+                        "item": 1,
+                        "codigoEnderecamento": "END-001",
+                        "codigoProduto": 100,
+                        "codigoBarra": 7891234567890,
+                        "quantidadeEsperada": 10,
+                        "quantidadeConferida": 0,
+                        "status": "PENDENTE",
+                        "unidade": "UN",
+                        "fatorConversao": 1
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados invalidos (token/idOperacao/codLoja obrigatorios ou JSON invalido)"
+          },
+          "401": {
+            "description": "Token de autenticacao ausente, invalido ou expirado"
+          },
+          "403": {
+            "description": "Usuario sem permissao ou sem acesso a loja solicitada"
+          },
+          "404": {
+            "description": "Conferencia nao encontrada (CONFERENCIA_NAO_ENCONTRADA)"
+          },
+          "409": {
+            "description": "Conferencia ja esta em uso por outra sessao (CONFERENCIA_EM_USO) ou encerrada (SESSAO_ENCERRADA)"
           }
         }
       }

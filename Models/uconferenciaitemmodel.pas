@@ -18,6 +18,7 @@ type
     FStatus: string;
     FUnidade: string;
     FFatorConversao: Double;
+    FEndereco: String;
   public
     property Codigo: Int64 read FCodigo write FCodigo;
     property CodigoConferencia: Int64 read FCodigoConferencia write FCodigoConferencia;
@@ -30,6 +31,7 @@ type
     property Status: string read FStatus write FStatus;
     property Unidade: string read FUnidade write FUnidade;
     property FatorConversao: Double read FFatorConversao write FFatorConversao;
+    property Endereco : String read FEndereco write FEndereco;
   end;
 
 implementation
