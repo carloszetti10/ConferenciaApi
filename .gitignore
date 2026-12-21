@@ -19,3 +19,6 @@ Config/Config.ini
 
 # Arquivos de sessao local do Lazarus
 *.lps
+
+# Instaladores e configuracoes locais de ambiente
+programas/
