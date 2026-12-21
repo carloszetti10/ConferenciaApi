@@ -13,6 +13,7 @@ type
     Bloco: string;
     Rua: string;
     Platel: string;
+    Andar: string;
   end;
 
   { TEnderecoRepository }
@@ -20,9 +21,9 @@ type
   TEnderecoRepository = class
   public
     function BuscarEnderecoProdutoErp(ACodLoja: Integer; AIdProduto: Int64;const ACorrelationId: string): TDadosEnderecoErp;
-    function BuscarPorLocal(ACodLoja: Integer; const ABloco, ARua, APlatel, ACorrelationId: string; ABanco: TConexaoBanco = nil): TEnderecoModel;
-    function InserirEndereco(ACodLoja: Integer; const ABloco, ARua, APlatel, ACodigoEtiqueta,ACorrelationId: string; ABanco: TConexaoBanco = nil): Int64;
-    procedure AtualizarEnderecoProduto(ACodLoja: Integer; AIdProduto, AIdEndereco: Int64;const ACorrelationId: string; ABanco: TConexaoBanco = nil);
+    function BuscarPorLocal(ACodLoja: Integer; const ABloco, ARua, APlatel, AAndar, ACorrelationId: string; ABanco: TConexaoBanco = nil): TEnderecoModel;
+    function InserirEndereco(ACodLoja: Integer; const ABloco, ARua, APlatel, AAndar, ACodigoEtiqueta,ACorrelationId: string; ABanco: TConexaoBanco = nil): Int64;
+
   end;
 
 implementation
@@ -38,7 +39,7 @@ begin
   try
     Banco.Conectar;
     Query := Banco.CriarQuery(
-      'SELECT BLOCO, RUA, PLATEL ' +
+      'SELECT BLOCO, RUA, PLATEL, ANDAR ' +
       'FROM PRODLOJAS ' +
       'WHERE CODIGO = :CODIGO AND CODLOJA = :CODLOJA'
     );
@@ -53,6 +54,7 @@ begin
         Result.Bloco := Trim(Query.FieldByName('BLOCO').AsString);
         Result.Rua := Trim(Query.FieldByName('RUA').AsString);
         Result.Platel := Trim(Query.FieldByName('PLATEL').AsString);
+        Result.Andar := Trim(Query.FieldByName('ANDAR').AsString);
       end;
     finally
       Query.Free;
@@ -62,9 +64,9 @@ begin
   end;
 end;
 
-function TEnderecoRepository.BuscarPorLocal(ACodLoja: Integer;
-  const ABloco, ARua,APlatel, ACorrelationId: string;
-  ABanco: TConexaoBanco): TEnderecoModel;
+function TEnderecoRepository.BuscarPorLocal(ACodLoja: Integer; const ABloco,
+  ARua, APlatel, AAndar, ACorrelationId: string; ABanco: TConexaoBanco
+  ): TEnderecoModel;
 var
   Banco: TConexaoBanco;
   Query: TZQuery;
@@ -79,15 +81,16 @@ begin
       Banco.Conectar;
 
     Query := Banco.CriarQuery(
-      'SELECT CODENDERECO, CODLOJA, BLOCO, RUA, PLATEL, CODIGO_ETIQUETA, DATA_CADASTRO ' +
+      'SELECT CODENDERECO, CODLOJA, BLOCO, RUA, PLATEL, ANDAR, CODIGO_ETIQUETA, DATA_CADASTRO ' +
       'FROM CONF_ENDERECOS ' +
-      'WHERE CODLOJA = :CODLOJA AND BLOCO = :BLOCO AND RUA = :RUA AND PLATEL = :PLATEL'
+      'WHERE CODLOJA = :CODLOJA AND BLOCO = :BLOCO AND RUA = :RUA AND PLATEL = :PLATEL AND ANDAR = :ANDAR'
     );
     try
       Query.ParamByName('CODLOJA').AsInteger := ACodLoja;
       Query.ParamByName('BLOCO').AsString := Trim(ABloco);
       Query.ParamByName('RUA').AsString := Trim(ARua);
       Query.ParamByName('PLATEL').AsString := Trim(APlatel);
+      Query.ParamByName('ANDAR').AsString := Trim(AAndar);
       Query.Open;
 
       if not Query.IsEmpty then
@@ -98,6 +101,7 @@ begin
         Result.Bloco := Trim(Query.FieldByName('BLOCO').AsString);
         Result.Rua := Trim(Query.FieldByName('RUA').AsString);
         Result.Platel := Trim(Query.FieldByName('PLATEL').AsString);
+        Result.Andar := Trim(Query.FieldByName('ANDAR').AsString);
         Result.CodigoEtiqueta := Trim(Query.FieldByName('CODIGO_ETIQUETA').AsString);
         Result.DataCadastro := Query.FieldByName('DATA_CADASTRO').AsDateTime;
       end;
@@ -111,7 +115,7 @@ begin
 end;
 
 function TEnderecoRepository.InserirEndereco(ACodLoja: Integer;
-  const ABloco, ARua, APlatel, ACodigoEtiqueta, ACorrelationId: string;
+  const ABloco, ARua, APlatel, AAndar, ACodigoEtiqueta, ACorrelationId: string;
   ABanco: TConexaoBanco): Int64;
 var
   Banco: TConexaoBanco;
@@ -127,15 +131,16 @@ begin
       Banco.Conectar;
 
     Query := Banco.CriarQuery(
-      'INSERT INTO CONF_ENDERECOS (CODLOJA, BLOCO, RUA, PLATEL, CODIGO_ETIQUETA) ' +
+      'INSERT INTO CONF_ENDERECOS (CODLOJA, BLOCO, RUA, PLATEL, ANDAR, CODIGO_ETIQUETA) ' +
       'OUTPUT INSERTED.CODENDERECO ' +
-      'VALUES (:CODLOJA, :BLOCO, :RUA, :PLATEL, :CODIGO_ETIQUETA)'
+      'VALUES (:CODLOJA, :BLOCO, :RUA, :PLATEL, :ANDAR, :CODIGO_ETIQUETA)'
     );
     try
       Query.ParamByName('CODLOJA').AsInteger := ACodLoja;
       Query.ParamByName('BLOCO').AsString := Trim(ABloco);
       Query.ParamByName('RUA').AsString := Trim(ARua);
       Query.ParamByName('PLATEL').AsString := Trim(APlatel);
+      Query.ParamByName('ANDAR').AsString := Trim(AAndar);
       Query.ParamByName('CODIGO_ETIQUETA').AsString := Trim(ACodigoEtiqueta);
       Query.Open;
 
@@ -151,78 +156,6 @@ begin
 end;
 
 
-
-procedure TEnderecoRepository.AtualizarEnderecoProduto(ACodLoja: Integer;
-  AIdProduto, AIdEndereco: Int64; const ACorrelationId: string;
-  ABanco: TConexaoBanco);
-var
-  Banco: TConexaoBanco;
-  Query, QueryAcao: TZQuery;
-  JaExiste: Boolean;
-  CodEnderecoAtual: Int64;
-begin
-  if ABanco <> nil then
-    Banco := ABanco
-  else
-    Banco := TConexaoBanco.Create(ACorrelationId);
-  try
-    if ABanco = nil then
-      Banco.Conectar;
-
-    JaExiste := False;
-    CodEnderecoAtual := 0;
-
-    Query := Banco.CriarQuery(
-      'SELECT TOP 1 CODENDERECO FROM CONF_ENDERECO_PRODUTOS ' +
-      'WHERE CODPRODUTO = :CODPRODUTO'
-    );
-    try
-      Query.ParamByName('CODPRODUTO').AsLargeInt := AIdProduto;
-      Query.Open;
-
-      if not Query.IsEmpty then
-      begin
-        JaExiste := True;
-        CodEnderecoAtual := Query.FieldByName('CODENDERECO').AsLargeInt;
-      end;
-    finally
-      Query.Free;
-    end;
-
-    if not JaExiste then
-    begin
-      QueryAcao := Banco.CriarQuery(
-        'INSERT INTO CONF_ENDERECO_PRODUTOS (CODENDERECO, CODPRODUTO) ' +
-        'VALUES (:CODENDERECO, :CODPRODUTO)'
-      );
-      try
-        QueryAcao.ParamByName('CODENDERECO').AsLargeInt := AIdEndereco;
-        QueryAcao.ParamByName('CODPRODUTO').AsLargeInt := AIdProduto;
-        QueryAcao.ExecSQL;
-      finally
-        QueryAcao.Free;
-      end;
-    end
-    else if CodEnderecoAtual <> AIdEndereco then
-    begin
-      QueryAcao := Banco.CriarQuery(
-        'UPDATE CONF_ENDERECO_PRODUTOS ' +
-        'SET CODENDERECO = :CODENDERECO ' +
-        'WHERE CODPRODUTO = :CODPRODUTO'
-      );
-      try
-        QueryAcao.ParamByName('CODENDERECO').AsLargeInt := AIdEndereco;
-        QueryAcao.ParamByName('CODPRODUTO').AsLargeInt := AIdProduto;
-        QueryAcao.ExecSQL;
-      finally
-        QueryAcao.Free;
-      end;
-    end;
-  finally
-    if ABanco = nil then
-      Banco.Free;
-  end;
-end;
 
 end.
 

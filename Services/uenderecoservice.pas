@@ -5,7 +5,7 @@ unit uEnderecoService;
 interface
 
 uses
-  SysUtils, uEnderecoDTO, uEnderecoModel, uEnderecoRepository, uLogger, uTrasacao, uConfig, uCriptografia;
+  SysUtils, uEnderecoDTO, uEnderecoModel, uEnderecoRepository, uLogger, uTrasacao, uConfig, uCriptografia,uDatabase;
 
 type
   TResultadoSincronizarEndereco = record
@@ -16,13 +16,16 @@ type
     Resposta: TSincronizarEnderecoResponseDTO;
   end;
 
+  { TEnderecoService }
+
   TEnderecoService = class
   private
     FRepository: TEnderecoRepository;
   public
     constructor Create;
     destructor Destroy; override;
-    function SincronizarEndereco(const ADados: TSincronizarEnderecoDTO;const ACorrelationId: string): TResultadoSincronizarEndereco;
+    function SincronizarEndereco(const ADados: TSincronizarEnderecoDTO; const ACorrelationId: string; ABanco: TConexaoBanco = nil): TResultadoSincronizarEndereco;
+
   end;
 
 implementation
@@ -39,7 +42,7 @@ begin
   inherited Destroy;
 end;
 
-function GerarCodigoEtiquetaSeguro(ACodLoja: Integer; const ABloco, ARua, Aplat: string): string;
+function GerarCodigoEtiquetaSeguro(ACodLoja: Integer; const ABloco, ARua, Aplat, AAndar: string): string;
   var
     DadosCanonic, Segredo: string;
     HmacBytes: TBytes;
@@ -51,11 +54,12 @@ function GerarCodigoEtiquetaSeguro(ACodLoja: Integer; const ABloco, ARua, Aplat:
       raise Exception.Create('Segredo de criptografia nao configurado ([JWT] SEGREDO).');
 
     // Normaliza os campos para evitar diferencas por espaco/minuscula
-    DadosCanonic := Format('%d|%s|%s|%s', [
+    DadosCanonic := Format('%d|%s|%s|%s|%s', [
       ACodLoja,
       UpperCase(Trim(ABloco)),
       UpperCase(Trim(ARua)),
-      UpperCase(Trim(Aplat))
+      UpperCase(Trim(Aplat)),
+      UpperCase(Trim(AAndar))
     ]);
 
     // Gera HMAC-SHA256 (32 bytes) com chave secreta do servidor (Windows CNG / bcrypt.dll)
@@ -70,14 +74,18 @@ function GerarCodigoEtiquetaSeguro(ACodLoja: Integer; const ABloco, ARua, Aplat:
     Result := 'END-' + HexCurto;
   end;
 
-function TEnderecoService.SincronizarEndereco(const ADados: TSincronizarEnderecoDTO;
-  const ACorrelationId: string): TResultadoSincronizarEndereco;
+
+
+function TEnderecoService.SincronizarEndereco(
+  const ADados: TSincronizarEnderecoDTO; const ACorrelationId: string;
+  ABanco: TConexaoBanco): TResultadoSincronizarEndereco;
 var
   DadosErp: TDadosEnderecoErp;
   Endereco: TEnderecoModel;
-  Transacao: TTransacao;
   IdEndereco: Int64;
   CodigoEtiqueta: string;
+  Transacao: TTransacao;
+  BancoAtivo: TConexaoBanco;
 begin
   Result := Default(TResultadoSincronizarEndereco);
   Result.Sucesso := False;
@@ -110,7 +118,7 @@ begin
     Exit;
   end;
 
-  if (DadosErp.Bloco = '') and (DadosErp.Rua = '') and (DadosErp.Platel = '') then
+  if (DadosErp.Bloco = '') and (DadosErp.Rua = '') and (DadosErp.Platel = '') and (DadosErp.Andar = '')then
   begin
     TLogger.Aviso(Format('EnderecoService: produto %d (loja=%d) sem endereco no ERP.',[ADados.IdProduto, ADados.CodLoja]), ACorrelationId);
     Result.HttpStatus := 422;
@@ -120,16 +128,23 @@ begin
   end;
 
   Endereco := nil;
-  Transacao := TTransacao.Create(ACorrelationId);
-  try
+  Transacao := nil;
+  if ABanco <> nil then
+    BancoAtivo := ABanco
+  else
+  begin
+    Transacao := TTransacao.Create(ACorrelationId);
     Transacao.Iniciar;
+    BancoAtivo := Transacao.Banco;
+  end;
+
+  try
     try
-      //verificae se ja tem o endereco cadastrado
-      Endereco := FRepository.BuscarPorLocal(ADados.CodLoja, DadosErp.Bloco, DadosErp.Rua, DadosErp.Platel, ACorrelationId, Transacao.Banco);
+      //verifica se ja tem o endereco cadastrado
+      Endereco := FRepository.BuscarPorLocal(ADados.CodLoja, DadosErp.Bloco, DadosErp.Rua, DadosErp.Platel, DadosErp.Andar, ACorrelationId, BancoAtivo);
 
       if Endereco <> nil then
       begin
-        IdEndereco := Endereco.Codigo;
         Result.Resposta.Reutilizado := True;
       end
       else
@@ -137,9 +152,9 @@ begin
         // Formato padrao da etiqueta respeitando UQ_ENDERECOS_ETIQUETA; ajuste se o ERP definir outro padrao
         //CodigoEtiqueta := Format('%d-%s-%s',[ADados.CodLoja, DadosErp.Bloco, DadosErp.Rua]);
 
-        CodigoEtiqueta := GerarCodigoEtiquetaSeguro(ADados.CodLoja, DadosErp.Bloco, DadosErp.Rua, DadosErp.Platel);
+        CodigoEtiqueta := GerarCodigoEtiquetaSeguro(ADados.CodLoja, DadosErp.Bloco, DadosErp.Rua, DadosErp.Platel, DadosErp.Andar);
 
-        IdEndereco := FRepository.InserirEndereco(ADados.CodLoja, DadosErp.Bloco, DadosErp.Rua, DadosErp.Platel, CodigoEtiqueta, ACorrelationId, Transacao.Banco);
+        IdEndereco := FRepository.InserirEndereco(ADados.CodLoja, DadosErp.Bloco, DadosErp.Rua, DadosErp.Platel, DadosErp.Andar, CodigoEtiqueta, ACorrelationId, BancoAtivo);
 
         Endereco := TEnderecoModel.Create;
         Endereco.Codigo := IdEndereco;
@@ -147,15 +162,16 @@ begin
         Endereco.Bloco := DadosErp.Bloco;
         Endereco.Rua := DadosErp.Rua;
         Endereco.Platel := DadosErp.Platel;
+        Endereco.Andar := DadosErp.Andar;
         Endereco.CodigoEtiqueta := CodigoEtiqueta;
         Result.Resposta.Reutilizado := False;
       end;
 
-      FRepository.AtualizarEnderecoProduto(ADados.CodLoja, ADados.IdProduto, IdEndereco, ACorrelationId, Transacao.Banco);
-
-      Transacao.Commit;
+      if Transacao <> nil then
+        Transacao.Commit;
     except
-      Transacao.Rollback;
+      if Transacao <> nil then
+        Transacao.Rollback;
       FreeAndNil(Endereco);
       raise;
     end;
@@ -163,8 +179,8 @@ begin
     Transacao.Free;
   end;
 
-  TLogger.Info(Format('EnderecoService: produto %d sincronizado com endereco %d (loja=%d, reutilizado=%s).',
-    [ADados.IdProduto, Endereco.Codigo, ADados.CodLoja, BoolToStr(Result.Resposta.Reutilizado, True)]),ACorrelationId);
+
+  TLogger.Info(Format('EnderecoService: produto %d sincronizado com endereco %d (loja=%d, reutilizado=%s).',[ADados.IdProduto, Endereco.Codigo, ADados.CodLoja, BoolToStr(Result.Resposta.Reutilizado, True)]),ACorrelationId);
 
   Result.Sucesso := True;
   Result.HttpStatus := 200;

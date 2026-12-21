@@ -43,6 +43,7 @@ begin
     JsonEndereco.Add('bloco', AResp.Endereco.Bloco);
     JsonEndereco.Add('rua', AResp.Endereco.Rua);
     JsonEndereco.Add('platel', AResp.Endereco.Platel);
+    JsonEndereco.Add('andar', AResp.Endereco.Andar);
     JsonEndereco.Add('codigoEtiqueta', AResp.Endereco.CodigoEtiqueta);
     Result.Add('endereco', JsonEndereco);
   end;

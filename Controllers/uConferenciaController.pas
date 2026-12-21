@@ -10,7 +10,6 @@ uses
 
 procedure PostIniciarConferencia(Req: THorseRequest; Res: THorseResponse);
 procedure PostGerarTokenConferencia(Req: THorseRequest; Res: THorseResponse);
-procedure PostValidarProdutoConferencia(Req: THorseRequest;Res: THorseResponse);
 
 implementation
 
@@ -109,78 +108,5 @@ begin
     EnviarJson(Res, Resultado.HttpStatus, CriarRespostaErro(Resultado.CodigoErro, Resultado.MensagemErro, CorrelationId));
 end;
 
-
-
-procedure PostValidarProdutoConferencia(Req: THorseRequest; Res: THorseResponse);
-var
-  JsonBody: TJSONObject;
-  Service: TConferenciaService;
-  Dto: TValidarProdutoDTO;
-  Contexto: TContextoUsuario;
-  Resultado: TResultadoValidarProduto;
-  CorrelationId: string;
-  CodUser: Integer;
-  IdConferencia: Int64;
-begin
-  CorrelationId := ObterCorrelationId(Req);
-
-  Dto.IdConferencia := 0;
-  Dto.CodLoja := 0;
-  Dto.CodigoEnderecamento := '';
-  Dto.CodigoBarras := '';
-
-  // Obtém o ID da conferência pela URL
-  if (not TryStrToInt64(Req.Params['id'], IdConferencia)) or (IdConferencia <= 0) then
-  begin
-    EnviarJson(Res,400, CriarRespostaErro( 'DADOS_INVALIDOS','ID da conferência inválido.',CorrelationId));
-    Exit;
-  end;
-  Dto.IdConferencia := IdConferencia;
-
-  // Lê o corpo da requisição
-  if not TentarLerJsonCorpo(Req, Res, CorrelationId, JsonBody) then
-    Exit;
-
-  try
-    Dto.CodigoEnderecamento := Trim(JsonBody.Get('codigoEnderecamento', ''));
-    Dto.CodigoBarras := Trim(JsonBody.Get('codigoBarras', ''));
-  finally
-    JsonBody.Free;
-  end;
-
-  // Pelo menos um código deve ser informado
-  if (Dto.CodigoEnderecamento = '') and (Dto.CodigoBarras = '') then
-  begin
-    EnviarJson(Res,400,CriarRespostaErro( 'DADOS_INVALIDOS', 'Informe o código de endereçamento ou o código de barras.', CorrelationId ));
-    Exit;
-  end;
-
-  // Obtém o usuário autenticado
-  Contexto := ObterUsuarioAutenticado(Req);
-
-  if Contexto <> nil then
-  begin
-    CodUser := Contexto.CodigoUsuario;
-    Dto.CodLoja := Contexto.Loja;
-  end
-  else
-    CodUser := 0;
-
-  Resultado := Default(TResultadoValidarProduto);
-
-  Service := TConferenciaService.Create;
-  try
-    Resultado := Service.ValidarProduto(Dto,CorrelationId);
-
-    if Resultado.Sucesso then
-      EnviarJson( Res,Resultado.HttpStatus,ValidarProdutoResponseParaJson(Resultado.Resposta))
-    else
-      EnviarJson(Res,Resultado.HttpStatus,CriarRespostaErro(Resultado.CodigoErro, Resultado.MensagemErro, CorrelationId));
-
-  finally
-    Resultado.Resposta.Produto.Free;
-    Service.Free;
-  end;
-end;
 
 end.

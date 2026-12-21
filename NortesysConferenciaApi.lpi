@@ -149,9 +149,8 @@
         <UnitName Value="uEnderecoDTO"/>
       </Unit>
       <Unit>
-        <Filename Value="Models\uenderecomodel.pas"/>
+        <Filename Value="Models\uEnderecoModel.pas"/>
         <IsPartOfProject Value="True"/>
-        <UnitName Value="uEnderecoModel"/>
       </Unit>
       <Unit>
         <Filename Value="Repositories\uEnderecoRepository.pas"/>
@@ -190,6 +189,9 @@
     <Exceptions>
       <Item>
         <Name Value="EOleException"/>
+      </Item>
+      <Item>
+        <Name Value="EHorseCallbackInterrupted"/>
       </Item>
     </Exceptions>
   </Debugging>

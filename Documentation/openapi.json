@@ -9,6 +9,10 @@
     {
       "url": "http://localhost:9000",
       "description": "Ambiente de Desenvolvimento Local"
+    },
+    {
+      "url": "http://192.168.0.198:9000",
+      "description": "Ambiente de Desenvolvimento Rede Local"
     }
   ],
   "components": {
@@ -380,69 +384,6 @@
           },
           "409": {
             "description": "Conferencia ja esta em uso por outra sessao (CONFERENCIA_EM_USO) ou encerrada (SESSAO_ENCERRADA)"
-          }
-        }
-      }
-    },
-    "/api/v1/conferencias/{id}/validar-produto": {
-      "post": {
-        "tags": ["Conferencias"],
-        "summary": "Valida se o produto pertence a conferencia",
-        "description": "Valida se a conferencia existe para a loja do token, se nao esta encerrada e se o codigoEnderecamento ou codigoBarras informado pertence aos itens da conferencia.",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Codigo da conferencia",
-            "schema": { "type": "integer", "format": "int64" }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "example": {
-                "codigoEnderecamento": "END-001",
-                "codigoBarras": ""
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Produto validado na conferencia com sucesso",
-            "content": {
-              "application/json": {
-                "example": {
-                  "sucesso": true,
-                  "produto": {
-                    "codigoProduto": 100,
-                    "nome": "Filtro de oleo",
-                    "codigoEnderecamento": "END-001",
-                    "codigoBarra": 7891234567890,
-                    "unidade": "UN",
-                    "fatorConversao": 1
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "ID da conferencia invalido, codigo nao informado ou JSON invalido"
-          },
-          "401": {
-            "description": "Token de autenticacao ausente, invalido ou expirado"
-          },
-          "403": {
-            "description": "Usuario sem permissao para guardar/validar ou sem acesso a loja solicitada"
-          },
-          "404": {
-            "description": "Conferencia nao encontrada (CONFERENCIA_NAO_ENCONTRADA) ou produto nao encontrado na conferencia (PRODUTO_NAO_ENCONTRADO)"
-          },
-          "409": {
-            "description": "Conferencia encerrada (SESSAO_ENCERRADA)"
           }
         }
       }

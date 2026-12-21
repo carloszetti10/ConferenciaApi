@@ -15,6 +15,8 @@ uses
   uEnderecoRepository, uEnderecoService;
 
 {$IFDEF MSWINDOWS}
+
+//netsh advfirewall firewall add rule name="NortesysConferenciaApi 9000" dir=in action=allow protocol=TCPlocalport=9000
 (*
   O Windows executa este tratador em uma thread propria criada pelo sistema.
   - CTRL_C / CTRL_BREAK: solicita o encerramento ordenado (PararServidor) e retorna True,

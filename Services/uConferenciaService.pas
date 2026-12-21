@@ -6,7 +6,7 @@ interface
 
 uses
   SysUtils, uConferenciaDTO, uConferenciaRepository, uConfig, uCriptografia, uJwtService, uLogger,
-  uValidacoes, uConferenciaModel, uTrasacao,uConferenciaItemModel;
+  uValidacoes, uConferenciaModel, uTrasacao,uConferenciaItemModel,uEnderecoService,uEnderecoDTO;
 
 type
   TResultadoGerarToken = record
@@ -44,7 +44,7 @@ type
     destructor Destroy; override;
     function IniciarConferencia(const ADados: TIniciarConferenciaDTO; const ACorrelationId: string; userLogado : Integer): TResultadoIniciarConferencia;
     function GerarToken(const ADados: TGerarTokenDto; const ACorrelationId: string): TResultadoGerarToken;
-    function ValidarProduto(const ADados: TValidarProdutoDTO;const ACorrelationId: string): TResultadoValidarProduto;
+
   end;
 
 implementation
@@ -164,13 +164,17 @@ begin
 end;
 
 function TConferenciaService.GerarToken(const ADados: TGerarTokenDto;
-    const ACorrelationId: string): TResultadoGerarToken;
+  const ACorrelationId: string): TResultadoGerarToken;
 var
   NumeroNotaLimpo, TokenGerado: string;
   ItensNota: TListaItensNotaErp;
   CodigoConferencia: Int64;
   Transacao: TTransacao;
   I: Integer;
+
+  EnderecoService: TEnderecoService;
+  DtoEndereco: TSincronizarEnderecoDTO;
+  ResEndereco: TResultadoSincronizarEndereco;
 begin
   Result := Default(TResultadoGerarToken);
   Result.Sucesso := False;
@@ -198,6 +202,8 @@ begin
   //Buscar itens da NF no ERP fora da transacao (leitura com conexao propria)
   ItensNota := FRepository.BuscarItensNotaErp(ADados.CodLoja, NumeroNotaLimpo, ACorrelationId);
 
+
+
   if Length(ItensNota) = 0 then
   begin
     Result.HttpStatus := 404;
@@ -209,114 +215,65 @@ begin
   //Gerar o token (regra de negocio no Service)
   TokenGerado := 'NFE-' + IntToStr(ADados.CodLoja) + UpperCase(Copy(StringReplace(GerarCorrelationId, '-', '', [rfReplaceAll]), 1, 8));
 
-  //Abrir transacao no Service (padrao TTransacao)
-  Transacao := TTransacao.Create(ACorrelationId);
+  EnderecoService := TEnderecoService.Create;
   try
-    Transacao.Iniciar;
+    //Abrir transacao no Service (padrao TTransacao)
+    Transacao := TTransacao.Create(ACorrelationId);
     try
-      //Inserir cabecalho e obter CodigoConferencia
-      CodigoConferencia := FRepository.InserirCabecalhoConferencia(ADados.CodLoja, NumeroNotaLimpo, TokenGerado, ACorrelationId, Transacao.Banco);
+      Transacao.Iniciar;
+      try
+        //Inserir cabecalho e obter CodigoConferencia
+        CodigoConferencia := FRepository.InserirCabecalhoConferencia(ADados.CodLoja, NumeroNotaLimpo, TokenGerado, ACorrelationId, Transacao.Banco);
 
-      //Inserir cada item na mesma transacao
-      for I := 0 to High(ItensNota) do
-        FRepository.InserirItemConferencia(CodigoConferencia, ItensNota[I], ACorrelationId, Transacao.Banco);
+        //Inserir cada item na mesma transacao
+        for I := 0 to High(ItensNota) do
+        begin
+          if (ItensNota[I].Bloco <> '') or (ItensNota[I].Rua <> '') or (ItensNota[I].Platel <> '') or (ItensNota[I].Andar <> '') then
+          begin
+            DtoEndereco.CodLoja := ADados.CodLoja;
+            DtoEndereco.IdProduto := ItensNota[I].CodigoProduto;
 
+            ResEndereco := EnderecoService.SincronizarEndereco(DtoEndereco, ACorrelationId, Transacao.Banco);
+            try
+              if not ResEndereco.Sucesso then
+                raise Exception.Create(ResEndereco.MensagemErro);
 
-      Transacao.Commit;
-    except
-      // Se falhar qualquer passo, desfaz cabecalho e itens
-      Transacao.Rollback;
-      raise;
-    end;
+              ItensNota[I].CodigoEndereco := ResEndereco.Resposta.Endereco.Codigo;
+              ItensNota[I].Etiqueta := ResEndereco.Resposta.Endereco.CodigoEtiqueta;
+            finally
+              ResEndereco.Resposta.Endereco.Free;
+            end;
+          end;
+          FRepository.InserirItemConferencia(CodigoConferencia, ItensNota[I], ACorrelationId, Transacao.Banco);
+        end;
+        Transacao.Commit;
+      except
+        // Se falhar qualquer passo, desfaz cabecalho e itens
+        Transacao.Rollback;
+        raise;
+      end;
     finally
       Transacao.Free;
     end;
 
-  TLogger.Info(Format('Service: token %s gerado para NF %s (loja=%d).',[TokenGerado, NumeroNotaLimpo, ADados.CodLoja]), ACorrelationId);
+    TLogger.Info(Format('Service: token %s gerado para NF %s (loja=%d).',[TokenGerado, NumeroNotaLimpo, ADados.CodLoja]), ACorrelationId);
 
-  Result.Sucesso := True;
-  Result.HttpStatus := 200;
-  Result.Resposta.Sucesso := True;
-  Result.Resposta.Token := TokenGerado;
-  Result.Resposta.NumeroNota := NumeroNotaLimpo;
-  Result.Resposta.CodLoja := ADados.CodLoja;
-end;
-
-function TConferenciaService.ValidarProduto(const ADados: TValidarProdutoDTO;const ACorrelationId: string): TResultadoValidarProduto;
-var
-  Conferencia: TConferenciaModel;
-  Produto: TConferenciaItemModel;
-  CodigoEnderecamento: string;
-  CodigoBarras: string;
-  StatusAtual: string;
-begin
-  Result := Default(TResultadoValidarProduto);
-
-  if (ADados.IdConferencia <= 0) or (ADados.CodLoja <= 0) then
-  begin
-    Result.HttpStatus := 400;
-    Result.CodigoErro := 'DADOS_INVALIDOS';
-    Result.MensagemErro := 'ID da conferência e código da loja são obrigatórios.';
-    Exit;
-  end;
-
-  Conferencia := nil;
-  Produto := nil;
-
-  CodigoEnderecamento := Trim(ADados.CodigoEnderecamento);
-  CodigoBarras := Trim(ADados.CodigoBarras);
-
-  try
-    // Validar existencia, loja e status da conferencia
-    Conferencia := FRepository.BuscarCabecalhoPorIdELoja(ADados.IdConferencia, ADados.CodLoja, ACorrelationId);
-    if Conferencia = nil then
-    begin
-      Result.HttpStatus := 404;
-      Result.CodigoErro := 'CONFERENCIA_NAO_ENCONTRADA';
-      Result.MensagemErro := 'Conferência não encontrada.';
-      TLogger.Aviso(Format('Service: conferencia %d nao encontrada para a loja %d.', [ADados.IdConferencia, ADados.CodLoja]), ACorrelationId);
-      Exit;
-    end;
-
-    StatusAtual := UpperCase(Trim(Conferencia.Status));
-    if (StatusAtual = 'FINALIZADA') or (StatusAtual = 'CANCELADA') or (StatusAtual = 'CONFERIDA') or (StatusAtual = 'PROCESSADA') then
-    begin
-      Result.HttpStatus := 409;
-      Result.CodigoErro := 'SESSAO_ENCERRADA';
-      Result.MensagemErro := 'Conferência está ' + LowerCase(StatusAtual) + ' e não pode validar produtos.';
-      TLogger.Aviso(Format('Service: conferencia %d com status %s; validacao de produto bloqueada.', [Conferencia.Codigo, Conferencia.Status]), ACorrelationId);
-      Exit;
-    end;
-
-    // Buscar produto dentro da conferência
-    Produto := FRepository.BuscarItemPorCodigo(ADados.IdConferencia,CodigoEnderecamento,CodigoBarras,ACorrelationId);
-
-    if Produto = nil then
-    begin
-      Result.HttpStatus := 404;
-      Result.CodigoErro := 'PRODUTO_NAO_ENCONTRADO';
-      Result.MensagemErro :='Produto não encontrado na conferência.';
-
-      TLogger.Aviso(Format('Service: produto nao encontrado na conferencia %d.',[ADados.IdConferencia]), ACorrelationId);
-      Exit;
-    end;
-
-
-    // Produto encontrado e validado
     Result.Sucesso := True;
     Result.HttpStatus := 200;
     Result.Resposta.Sucesso := True;
+    Result.Resposta.Token := TokenGerado;
+    Result.Resposta.NumeroNota := NumeroNotaLimpo;
+    Result.Resposta.CodLoja := ADados.CodLoja;
 
-    // Transferir propriedade para a resposta
-    Result.Resposta.Produto := Produto;
-    Produto := nil;
-
-    TLogger.Info(Format('Service: produto %d validado na conferencia %d.',[ Result.Resposta.Produto.CodigoProduto, ADados.IdConferencia]), ACorrelationId);
   finally
-    Conferencia.Free;
-    Produto.Free;
+     EnderecoService.Free;
   end;
 end;
+
+
+
+
+
 
 
 end.

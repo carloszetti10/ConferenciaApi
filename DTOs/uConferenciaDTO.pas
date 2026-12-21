@@ -96,12 +96,12 @@ begin
       JsonItem.Add('codigoEnderecamento', Item.CodigoEnderecamento);
       JsonItem.Add('codigoProduto', Item.CodigoProduto);
       JsonItem.Add('codigoBarra', Item.CodigoBarra);
-      //JsonItem.Add('quantidadeEsperada', Item.QuantidadeEsperada);
+      JsonItem.Add('etiqueta', Item.CodigoEtiqueta);
+      JsonItem.Add('codigoEndereco', Item.CodigoEndereco);
       JsonItem.Add('quantidadeConferida', Item.QuantidadeConferida);
       JsonItem.Add('status', Item.Status);
       JsonItem.Add('unidade', Item.Unidade);
       JsonItem.Add('fatorConversao', Item.FatorConversao);
-      JsonItem.Add('endereco', Item.Endereco);
       JsonItens.Add(JsonItem);
     end;
 
@@ -109,6 +109,9 @@ begin
     Result.Add('conferencia', JsonConf);
   end;
 end;
+
+
+
 
 function ValidarProdutoResponseParaJson(const AResp: TValidarProdutoRespostaDTO): TJSONObject;
 var

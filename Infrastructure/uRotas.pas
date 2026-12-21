@@ -152,8 +152,6 @@ begin
   // Rotas  conferencias
   THorse.Post('/api/v1/conferencias/gerarToken', [AuthMiddleware], PostGerarTokenConferencia);
   THorse.Post('/api/v1/conferencias/iniciar', [AuthMiddleware, PermissaoConferenciaIniciar], PostIniciarConferencia);
-  THorse.Post('/api/v1/conferencias/:id/validar-produto',[AuthMiddleware, PermissaoConferenciaGuardar], PostValidarProdutoConferencia);
-
 
   //endereco
   THorse.Post('/api/v1/enderecos/sincronizar', [AuthMiddleware, PermissaoConferenciaGuardar], PostSincronizarEndereco);

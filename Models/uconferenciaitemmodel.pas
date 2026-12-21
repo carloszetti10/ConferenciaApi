@@ -12,7 +12,9 @@ type
     FNome: string;
     FItem: Integer;
     FCodigoEnderecamento: string;
+    FCodigoEndereco: Int64;
     FCodigoProduto: Int64;
+    FCodigoEtiqueta: string;
     FCodigoBarra: Int64;
     FQuantidadeEsperada: Double;
     FQuantidadeConferida: Double;
@@ -27,13 +29,14 @@ type
     property Item: Integer read FItem write FItem;
     property CodigoEnderecamento: string read FCodigoEnderecamento write FCodigoEnderecamento;
     property CodigoProduto: Int64 read FCodigoProduto write FCodigoProduto;
+    property CodigoEndereco: Int64 read FCodigoEndereco write FCodigoEndereco;
+    property CodigoEtiqueta: string read FCodigoEtiqueta write FCodigoEtiqueta;
     property CodigoBarra: Int64 read FCodigoBarra write FCodigoBarra;
     property QuantidadeEsperada: Double read FQuantidadeEsperada write FQuantidadeEsperada;
     property QuantidadeConferida: Double read FQuantidadeConferida write FQuantidadeConferida;
     property Status: string read FStatus write FStatus;
     property Unidade: string read FUnidade write FUnidade;
     property FatorConversao: Double read FFatorConversao write FFatorConversao;
-    property Endereco : String read FEndereco write FEndereco;
   end;
 
 implementation

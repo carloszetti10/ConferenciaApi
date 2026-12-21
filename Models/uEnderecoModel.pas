@@ -16,6 +16,7 @@ type
     FBloco: string;
     FRua: string;
     FPlatel: string;
+    FAndar: string;
     FCodigoEtiqueta: string;
     FDataCadastro: TDateTime;
   public
@@ -24,6 +25,7 @@ type
     property Bloco: string read FBloco write FBloco;
     property Rua: string read FRua write FRua;
     property Platel: string read FPlatel write FPlatel;
+    property Andar: string read FAndar write FAndar;
     property CodigoEtiqueta: string read FCodigoEtiqueta write FCodigoEtiqueta;
     property DataCadastro: TDateTime read FDataCadastro write FDataCadastro;
   end;
