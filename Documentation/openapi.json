@@ -3,7 +3,7 @@
   "info": {
     "title": "Nortesys Gestao de Estoque Mobile - API",
     "version": "1.0.0",
-    "description": "Estrutura inicial (infraestrutura) da API REST da Nortesys Gestao de Estoque Mobile em Lazarus/Free Pascal + Horse + ZeosLib. Endpoints marcados como [NAO IMPLEMENTADO] retornam HTTP 501."
+    "description": "API REST da Nortesys Gestao de Estoque Mobile em Lazarus/Free Pascal + Horse + ZeosLib."
   },
   "servers": [
     {
@@ -37,41 +37,6 @@
                   "status": "ONLINE",
                   "versaoApi": "1.0.0",
                   "timestamp": "2026-12-18T16:27:00-03:00"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/teste-fluxo": {
-      "get": {
-        "tags": ["Infraestrutura"],
-        "summary": "Rota didatica de fluxo completo (Middleware + Logs + Banco)",
-        "description": "Executa todo o encadeamento da arquitetura: ErrorMiddleware -> AuthMiddleware -> PermissaoMiddleware -> Controller -> Service -> Repository (ZeosLib SELECT 1) -> Logger.",
-        "security": [{ "BearerAuth": [] }],
-        "responses": {
-          "200": {
-            "description": "Fluxo executado com sucesso",
-            "content": {
-              "application/json": {
-                "example": {
-                  "sucesso": true,
-                  "mensagem": "Fluxo completo executado com sucesso.",
-                  "correlationId": "a1b2c3d4-...",
-                  "etapasExecutadas": [
-                    "1. uErrorMiddleware",
-                    "2. uAuthMiddleware",
-                    "3. uPermissaoMiddleware",
-                    "4. uTesteFluxoController",
-                    "5. uTesteFluxoService",
-                    "6. uTesteFluxoRepository",
-                    "7. uLogger"
-                  ],
-                  "banco": {
-                    "conectado": false,
-                    "mensagem": "Banco indisponivel ou nao configurado"
-                  }
                 }
               }
             }
@@ -214,54 +179,92 @@
         }
       }
     },
-    "/api/v1/produtos/{codigoBarras}": {
-      "get": {
-        "tags": ["Produtos (Planejado)"],
-        "summary": "[NAO IMPLEMENTADO] Consulta produto por codigo de barras",
+    "/api/v1/enderecos/sincronizar": {
+      "post": {
+        "tags": ["Enderecos"],
+        "summary": "Sincroniza o endereco de um produto a partir do ERP",
+        "description": "Consulta o endereco do produto no ERP (BLOCO, RUA, PLATEL), reutiliza o registro existente na tabela ENDERECOS quando encontrado ou insere um novo registro e atualiza a associacao do produto. Caso codLoja nao seja informado ou seja <= 0, utiliza a loja do token JWT autenticado.",
         "security": [{ "BearerAuth": [] }],
-        "parameters": [
-          {
-            "name": "codigoBarras",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string" }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "codLoja": 1,
+                "idProduto": 1250
+              }
+            }
           }
-        ],
+        },
         "responses": {
-          "501": {
-            "description": "Endpoint ainda nao implementado"
-          }
-        }
-      }
-    },
-    "/api/v1/enderecos/{id}": {
-      "get": {
-        "tags": ["Enderecos (Planejado)"],
-        "summary": "[NAO IMPLEMENTADO] Consulta endereco de estoque",
-        "security": [{ "BearerAuth": [] }],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "string" }
-          }
-        ],
-        "responses": {
-          "501": {
-            "description": "Endpoint ainda nao implementado"
-          }
-        }
-      }
-    },
-    "/api/v1/notas-fiscais/pendentes": {
-      "get": {
-        "tags": ["Notas Fiscais (Planejado)"],
-        "summary": "[NAO IMPLEMENTADO] Lista notas fiscais pendentes",
-        "security": [{ "BearerAuth": [] }],
-        "responses": {
-          "501": {
-            "description": "Endpoint ainda nao implementado"
+          "200": {
+            "description": "Endereco sincronizado com sucesso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": true,
+                  "reutilizado": false,
+                  "idProduto": 1250,
+                  "codLoja": 1,
+                  "endereco": {
+                    "idEndereco": 1,
+                    "codLoja": 1,
+                    "bloco": "A",
+                    "rua": "02",
+                    "platel": "03",
+                    "codigoEtiqueta": "1-A-02"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados invalidos ou codigo da loja invalido (DADOS_INVALIDOS / LOJA_INVALIDA / JSON_INVALIDO)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": false,
+                  "codigo": "DADOS_INVALIDOS",
+                  "mensagem": "idProduto e obrigatorio e deve ser maior que zero.",
+                  "detalhes": {},
+                  "correlationId": "a1b2c3d4-..."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nao autenticado ou token JWT invalido/expirado"
+          },
+          "403": {
+            "description": "Perfil sem permissao ou loja nao autorizada"
+          },
+          "404": {
+            "description": "Produto nao encontrado na loja informada (PRODUTO_NAO_ENCONTRADO)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": false,
+                  "codigo": "PRODUTO_NAO_ENCONTRADO",
+                  "mensagem": "Produto nao encontrado.",
+                  "detalhes": {},
+                  "correlationId": "a1b2c3d4-..."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Produto encontrado, porem sem endereco cadastrado no ERP (PRODUTO_SEM_ENDERECO)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": false,
+                  "codigo": "PRODUTO_SEM_ENDERECO",
+                  "mensagem": "Produto nao possui endereco cadastrado no ERP.",
+                  "detalhes": {},
+                  "correlationId": "a1b2c3d4-..."
+                }
+              }
+            }
           }
         }
       }

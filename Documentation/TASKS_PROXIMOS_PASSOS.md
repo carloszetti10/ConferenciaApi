@@ -10,7 +10,7 @@
 - [x] Infraestrutura Horse + CORS + `ErrorMiddleware` + `X-Correlation-Id` + Logs diários (`bin\Logs\`)
 - [x] Conexão exclusiva por requisição (`TConexaoBanco` / ZeosLib) + `TTransacao` (`Utils/uTrasacao.pas`)
 - [x] Swagger UI offline (`/swagger`) e OpenAPI (`/api-docs/openapi.json`)
-- [x] `GET /api/v1/health` e `GET /api/v1/teste-fluxo`
+- [x] `GET /api/v1/health`
 - [x] `POST /api/v1/auth/login` e `POST /api/v1/auth/refresh` (com `USUARIONEW`, `EMPRESA` e 30/30 testes em `Tests/TestAuthJwt.lpr`)
 - [x] `POST /api/v1/auth/logout` (blacklist de `jti` em memória em `Security/uJwtService.pas`)
 - [x] `POST /api/v1/conferencias/gerarToken`

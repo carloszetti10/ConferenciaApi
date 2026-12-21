@@ -2,7 +2,7 @@
 
 Estrutura inicial (infraestrutura) da API REST para o projeto **Nortesys Gestao de Estoque Mobile**, desenvolvida em **Lazarus / Free Pascal + Horse + ZeosLib 8.0.0 + SQL Server**.
 
-> **Escopo desta etapa:** somente a base tecnica (inicializacao do Horse, middlewares, logs, conexao ZeosLib, OpenAPI/Swagger, rota `/api/v1/health`, rota didatica `/api/v1/teste-fluxo` e servico Windows). Nenhuma regra de negocio foi implementada.
+> **Escopo desta etapa:** somente a base tecnica (inicializacao do Horse, middlewares, logs, conexao ZeosLib, OpenAPI/Swagger, rota `/api/v1/health` e servico Windows). Nenhuma regra de negocio foi implementada.
 
 ## Dependencias
 
@@ -55,12 +55,10 @@ Secoes lidas: `[API]`, `[BANCO]`, `[LOG]`, `[JWT]`. Arquivo ausente, secao ausen
      "mensagem": "API funcionando"
    }
    ```
-3. **Rota didatica de fluxo completo:** `GET http://localhost:9000/api/v1/teste-fluxo`
-   - Executa `ErrorMiddleware` -> `AuthMiddleware` -> `PermissaoMiddleware` -> `uTesteFluxoController` -> `uTesteFluxoService` -> `uTesteFluxoRepository` (`TConexaoBanco` + `SELECT 1`) -> `uLogger` (`bin\Logs\api_YYYYMMDD.log`).
-4. **Swagger UI:** abra `http://localhost:9000/swagger` no navegador.
-5. **OpenAPI JSON:** `http://localhost:9000/api-docs/openapi.json`.
-6. **Encerramento:** pressione `Ctrl+C` no console. O servidor para de aceitar conexoes, aguarda as requisicoes em andamento (ate 5 s) e registra `Encerrando...`/`encerrada.` no log.
-7. **Teste do tratamento global de erros (somente desenvolvimento):** `GET http://localhost:9000/api/v1/teste-erro` provoca uma excecao controlada e deve retornar HTTP 500 com JSON padronizado (`sucesso`, `codigo=ERRO_INTERNO`, `mensagem`, `correlationId`) sem detalhes internos; o detalhe fica apenas no log. A rota so e registrada quando existe `Config.ini` com `AMBIENTE=DESENVOLVIMENTO`; em qualquer outro ambiente (ou sem `Config.ini`) responde 404.
+3. **Swagger UI:** abra `http://localhost:9000/swagger` no navegador.
+4. **OpenAPI JSON:** `http://localhost:9000/api-docs/openapi.json`.
+5. **Encerramento:** pressione `Ctrl+C` no console. O servidor para de aceitar conexoes, aguarda as requisicoes em andamento (ate 5 s) e registra `Encerrando...`/`encerrada.` no log.
+6. **Teste do tratamento global de erros (somente desenvolvimento):** `GET http://localhost:9000/api/v1/teste-erro` provoca uma excecao controlada e deve retornar HTTP 500 com JSON padronizado (`sucesso`, `codigo=ERRO_INTERNO`, `mensagem`, `correlationId`) sem detalhes internos; o detalhe fica apenas no log. A rota so e registrada quando existe `Config.ini` com `AMBIENTE=DESENVOLVIMENTO`; em qualquer outro ambiente (ou sem `Config.ini`) responde 404.
 
 ## Servico Windows (`NortesysConferenciaService.exe`)
 

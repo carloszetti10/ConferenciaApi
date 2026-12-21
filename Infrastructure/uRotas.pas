@@ -7,9 +7,9 @@ interface
 uses
   SysUtils, Classes, SyncObjs, Horse,
   uConfig, uLogger, uErrorMiddleware, uAuthMiddleware, uPermissaoMiddleware,
-  uHealthController, uTesteFluxoController,
+  uHealthController,
   uAuthController, uConferenciaController,
-  uJsonUtils;
+  uJsonUtils, uEnderecoController;
 
 procedure RegistrarRotas;
 
@@ -135,10 +135,6 @@ begin
   // Healthcheck publico
   THorse.Get('/api/v1/health', GetHealth);
 
-  // Rota didatica de fluxo completo (Middleware -> Controller -> Service -> Repository -> Banco -> Logs)
-  // Exige permissao explicita para nenhuma rota protegida ficar sem controle de acesso
-  THorse.Get('/api/v1/teste-fluxo', [AuthMiddleware, PermissaoConferenciaVisualizar], GetTesteFluxo);
-
   // Rota controlada para teste de excecao global (APENAS em desenvolvimento).
   // Exige Config.ini presente com AMBIENTE=DESENVOLVIMENTO: sem Config.ini (valores padrao)
   // ou com qualquer outro ambiente (ex.: PRODUCAO) a rota nao e registrada e responde 404.
@@ -158,6 +154,9 @@ begin
   THorse.Post('/api/v1/conferencias/iniciar', [AuthMiddleware, PermissaoConferenciaIniciar], PostIniciarConferencia);
   THorse.Post('/api/v1/conferencias/:id/validar-produto',[AuthMiddleware, PermissaoConferenciaGuardar], PostValidarProdutoConferencia);
 
+
+  //endereco
+  THorse.Post('/api/v1/enderecos/sincronizar', [AuthMiddleware, PermissaoConferenciaGuardar], PostSincronizarEndereco);
 
   // Rotas protegidas (AuthMiddleware -> PermissaoMiddleware -> Controller)
  // THorse.Get('/api/v1/produtos/:codigoBarras', [AuthMiddleware, PermissaoConferenciaVisualizar], GetProdutoPorCodigoBarras);

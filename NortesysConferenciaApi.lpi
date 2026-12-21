@@ -41,10 +41,6 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
-        <Filename Value="Controllers\uTesteFluxoController.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
         <Filename Value="Services\uAuthService.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
@@ -53,15 +49,7 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
-        <Filename Value="Services\uTesteFluxoService.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
         <Filename Value="Repositories\uConferenciaRepository.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit>
-      <Unit>
-        <Filename Value="Repositories\uTesteFluxoRepository.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
@@ -150,6 +138,31 @@
         <IsPartOfProject Value="True"/>
         <UnitName Value="uItemConferenciaController"/>
       </Unit>
+      <Unit>
+        <Filename Value="Controllers\uenderecocontroller.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uEnderecoController"/>
+      </Unit>
+      <Unit>
+        <Filename Value="DTOs\uenderecodto.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uEnderecoDTO"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Models\uenderecomodel.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uEnderecoModel"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Repositories\uenderecorepository.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uEnderecoRepository"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Services\uenderecoservice.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uEnderecoService"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
@@ -174,4 +187,11 @@
       </Debugging>
     </Linking>
   </CompilerOptions>
+  <Debugging>
+    <Exceptions>
+      <Item>
+        <Name Value="EOleException"/>
+      </Item>
+    </Exceptions>
+  </Debugging>
 </CONFIG>

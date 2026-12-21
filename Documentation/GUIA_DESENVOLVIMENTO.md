@@ -44,15 +44,6 @@ flowchart LR
 
 ---
 
-## 3. Exemplo Completo Já Pronto (`TesteFluxo`)
-
-Antes de escrever seu primeiro endpoint, leia estes 4 arquivos na ordem para ver o padrão do projeto:
-
-1. [`Infrastructure/uRotas.pas`](../Infrastructure/uRotas.pas) — linha onde `/api/v1/teste-fluxo` é registrado.
-2. [`Controllers/uTesteFluxoController.pas`](../Controllers/uTesteFluxoController.pas) — recebe `Req`/`Res`, obtém `CorrelationId` e chama o Service.
-3. [`Services/uTesteFluxoService.pas`](../Services/uTesteFluxoService.pas) — chama o Repository e monta o retorno.
-4. [`Repositories/uTesteFluxoRepository.pas`](../Repositories/uTesteFluxoRepository.pas) — cria `TConexaoBanco.Create(CorrelationId)` (conexão exclusiva da requisição), abre `TZQuery` e fecha no `try..finally`.
-
 > **Importante sobre banco de dados:** nunca compartilhe uma `TZConnection` global entre requisições. Sempre crie `TConexaoBanco.Create(CorrelationId)` dentro do fluxo da requisição e libere com `Free` no `finally`.
 
 ---

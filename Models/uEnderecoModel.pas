@@ -1,20 +1,31 @@
 unit uEnderecoModel;
 
-{$MODE DELPHI}{$H+}
+{$mode Delphi}
 
 interface
 
+uses
+  Classes, SysUtils;
+
+
 type
-  (* Modelo base de endereco de estoque. TODO: Mapear campos reais do ERP. *)
   TEnderecoModel = class
   private
-    FCodigo: Integer;
-    FIdentificador: string;
-    FAtivo: Boolean;
+    FCodigo: Int64;
+    FCodLoja: Integer;
+    FBloco: string;
+    FRua: string;
+    FPlatel: string;
+    FCodigoEtiqueta: string;
+    FDataCadastro: TDateTime;
   public
-    property Codigo: Integer read FCodigo write FCodigo;
-    property Identificador: string read FIdentificador write FIdentificador;
-    property Ativo: Boolean read FAtivo write FAtivo;
+    property Codigo: Int64 read FCodigo write FCodigo;
+    property CodLoja: Integer read FCodLoja write FCodLoja;
+    property Bloco: string read FBloco write FBloco;
+    property Rua: string read FRua write FRua;
+    property Platel: string read FPlatel write FPlatel;
+    property CodigoEtiqueta: string read FCodigoEtiqueta write FCodigoEtiqueta;
+    property DataCadastro: TDateTime read FDataCadastro write FDataCadastro;
   end;
 
 implementation

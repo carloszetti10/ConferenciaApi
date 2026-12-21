@@ -10,12 +10,9 @@ uses
   {$IFDEF MSWINDOWS}
   Windows,
   {$ENDIF}
-  SysUtils, Classes,
-  uJsonUtils,
-  uConfig,
-  uDatabase,
-  uLogger,
-  uServidor, uconferenciaItemModel, uItemConferenciaController;
+  SysUtils, Classes, uJsonUtils, uConfig, uDatabase, uLogger, uServidor,
+  uconferenciaItemModel, uItemConferenciaController, uEnderecoController, uEnderecoModel,
+  uEnderecoRepository, uEnderecoService;
 
 {$IFDEF MSWINDOWS}
 (*
@@ -59,7 +56,6 @@ begin
       Writeln('Nortesys Conferencia API rodando na porta ', ConfigApi.Porta);
       Writeln('Swagger UI: http://localhost:', ConfigApi.Porta, '/swagger');
       Writeln('Healthcheck: http://localhost:', ConfigApi.Porta, '/api/v1/health');
-      Writeln('Teste de fluxo: http://localhost:', ConfigApi.Porta, '/api/v1/teste-fluxo');
       Writeln('Pressione Ctrl+C para encerrar.');
       IniciarServidor;
     finally
