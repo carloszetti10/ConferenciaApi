@@ -387,6 +387,153 @@
           }
         }
       }
+    },
+    "/api/v1/produtos/consultar": {
+      "get": {
+        "tags": ["Produtos"],
+        "summary": "Consulta produto e endereco vinculado",
+        "description": "Localiza um produto na loja informada por codigoEnderecamento ou codigoBarras (pelo menos um obrigatorio) e retorna dados do produto, quantidade disponivel e o endereco unico vinculado.",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "codigoEnderecamento",
+            "in": "query",
+            "required": false,
+            "description": "Codigo de enderecamento do produto (PRODLOJAS.CODIGO_ENDERECAMENTO)",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "codigoBarras",
+            "in": "query",
+            "required": false,
+            "description": "Codigo de barras do fabricante (PRODUTOS.CBARRA)",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "required": false,
+            "description": "Codigo da loja (opcional; se omitido utiliza a loja do token JWT)",
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Produto e endereco encontrados com sucesso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": true,
+                  "produto": {
+                    "codigoProduto": "37616",
+                    "codigoEnderecamento": "123",
+                    "descricao": "ENERG DRINK TORK TRAD 473ML",
+                    "codigoBarras": "7898704340156",
+                    "unidade": "UN"
+                  },
+                  "endereco": {
+                    "idEndereco": "3",
+                    "rua": "1",
+                    "bloco": "2",
+                    "platel": "3",
+                    "andar": "4"
+                  },
+                  "quantidadeTotalDisponivel": 23
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parametros nao informados (DADOS_INVALIDOS) ou loja invalida (LOJA_INVALIDA)"
+          },
+          "401": {
+            "description": "Token de autenticacao ausente, invalido ou expirado"
+          },
+          "403": {
+            "description": "Usuario sem permissao para visualizar ou sem acesso a loja solicitada"
+          },
+          "404": {
+            "description": "Produto nao encontrado (PRODUTO_NAO_ENCONTRADO)"
+          },
+          "422": {
+            "description": "Produto encontrado, mas sem endereco vinculado (PRODUTO_SEM_ENDERECO)"
+          }
+        }
+      }
+    },
+    "/api/v1/produtos/por-endereco": {
+      "get": {
+        "tags": ["Produtos"],
+        "summary": "Consulta produtos vinculados a um endereco",
+        "description": "Localiza um endereco em CONF_ENDERECOS por idEndereco ou codigoEtiqueta (pelo menos um obrigatorio) e retorna o endereco e a lista de produtos vinculados a ele na loja.",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "idEndereco",
+            "in": "query",
+            "required": false,
+            "description": "Codigo do endereco (CONF_ENDERECOS.CODENDERECO)",
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "codigoEtiqueta",
+            "in": "query",
+            "required": false,
+            "description": "Codigo da etiqueta do endereco (CONF_ENDERECOS.CODIGO_ETIQUETA)",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "loja",
+            "in": "query",
+            "required": false,
+            "description": "Codigo da loja (opcional; se omitido utiliza a loja do token JWT)",
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Endereco e produtos listados com sucesso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": true,
+                  "endereco": {
+                    "idEndereco": "3",
+                    "codigoEtiqueta": "END-6177A36565D2",
+                    "rua": "1",
+                    "bloco": "2",
+                    "platel": "3",
+                    "andar": "4"
+                  },
+                  "totalProdutos": 1,
+                  "produtos": [
+                    {
+                      "codigoProduto": "37616",
+                      "codigoEnderecamento": "123",
+                      "descricao": "ENERG DRINK TORK TRAD 473ML",
+                      "codigoBarras": "7898704340156",
+                      "unidade": "UN",
+                      "quantidadeTotalDisponivel": 23
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parametros nao informados (DADOS_INVALIDOS) ou loja invalida (LOJA_INVALIDA)"
+          },
+          "401": {
+            "description": "Token de autenticacao ausente, invalido ou expirado"
+          },
+          "403": {
+            "description": "Usuario sem permissao para visualizar ou sem acesso a loja solicitada"
+          },
+          "404": {
+            "description": "Endereco nao encontrado (ENDERECO_NAO_ENCONTRADO)"
+          }
+        }
+      }
     }
   }
 }

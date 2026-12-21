@@ -161,6 +161,26 @@
         <IsPartOfProject Value="True"/>
         <UnitName Value="uEnderecoService"/>
       </Unit>
+      <Unit>
+        <Filename Value="Controllers\uProdutoController.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="DTOs\uProdutoDTO.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Models\uProdutoModel.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Repositories\uProdutoRepository.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Services\uProdutoService.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

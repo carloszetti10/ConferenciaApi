@@ -9,7 +9,7 @@ uses
   uConfig, uLogger, uErrorMiddleware, uAuthMiddleware, uPermissaoMiddleware,
   uHealthController,
   uAuthController, uConferenciaController,
-  uJsonUtils, uEnderecoController;
+  uJsonUtils, uEnderecoController, uProdutoController;
 
 procedure RegistrarRotas;
 
@@ -155,6 +155,10 @@ begin
 
   //endereco
   THorse.Post('/api/v1/enderecos/sincronizar', [AuthMiddleware, PermissaoConferenciaGuardar], PostSincronizarEndereco);
+
+  //produtos
+  THorse.Get('/api/v1/produtos/consultar', [AuthMiddleware, PermissaoConferenciaVisualizar], GetConsultarProduto);
+  THorse.Get('/api/v1/produtos/por-endereco', [AuthMiddleware, PermissaoConferenciaVisualizar], GetConsultarProdutosPorEndereco);
 
   // Rotas protegidas (AuthMiddleware -> PermissaoMiddleware -> Controller)
  // THorse.Get('/api/v1/produtos/:codigoBarras', [AuthMiddleware, PermissaoConferenciaVisualizar], GetProdutoPorCodigoBarras);
