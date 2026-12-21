@@ -96,7 +96,7 @@ begin
       JsonItem.Add('codigoEnderecamento', Item.CodigoEnderecamento);
       JsonItem.Add('codigoProduto', Item.CodigoProduto);
       JsonItem.Add('codigoBarra', Item.CodigoBarra);
-      JsonItem.Add('quantidadeEsperada', Item.QuantidadeEsperada);
+      //JsonItem.Add('quantidadeEsperada', Item.QuantidadeEsperada);
       JsonItem.Add('quantidadeConferida', Item.QuantidadeConferida);
       JsonItem.Add('status', Item.Status);
       JsonItem.Add('unidade', Item.Unidade);

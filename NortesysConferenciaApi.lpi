@@ -154,9 +154,8 @@
         <UnitName Value="uEnderecoModel"/>
       </Unit>
       <Unit>
-        <Filename Value="Repositories\uenderecorepository.pas"/>
+        <Filename Value="Repositories\uEnderecoRepository.pas"/>
         <IsPartOfProject Value="True"/>
-        <UnitName Value="uEnderecoRepository"/>
       </Unit>
       <Unit>
         <Filename Value="Services\uenderecoservice.pas"/>

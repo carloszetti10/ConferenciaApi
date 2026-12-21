@@ -164,13 +164,18 @@ begin
 end;
 
 function TConferenciaService.GerarToken(const ADados: TGerarTokenDto;
-  const ACorrelationId: string): TResultadoGerarToken;
+    const ACorrelationId: string): TResultadoGerarToken;
 var
   NumeroNotaLimpo, TokenGerado: string;
+  ItensNota: TListaItensNotaErp;
+  CodigoConferencia: Int64;
+  Transacao: TTransacao;
+  I: Integer;
 begin
   Result := Default(TResultadoGerarToken);
   Result.Sucesso := False;
 
+  //Validacao dos dados de entrada (sem acessar banco)
   NumeroNotaLimpo := Trim(ADados.NumeroNota);
   if (ADados.CodLoja <= 0) or (NumeroNotaLimpo = '') then
   begin
@@ -180,21 +185,52 @@ begin
     Exit;
   end;
 
-
-  if FRepository.TokenNfeExisteNaLoja(ADados.NumeroNota, ADados.CodLoja, ACorrelationId) then
+  //Verificar duplicidade fora da transacao (leitura com conexao propria)
+  if FRepository.TokenNfeExisteNaLoja(NumeroNotaLimpo, ADados.CodLoja, ACorrelationId) then
   begin
-    TLogger.Aviso('Service: conflito ao gerar token da nota' + ADados.NumeroNota + ' para loja ' +
-      IntToStr(ADados.CodLoja) + '.', ACorrelationId);
+    TLogger.Aviso('Service: conflito ao gerar token da nota ' + NumeroNotaLimpo + ' para loja ' + IntToStr(ADados.CodLoja) + '.', ACorrelationId);
     Result.HttpStatus := 409;
     Result.CodigoErro := 'TOKEN_DUPLICADO';
-    Result.MensagemErro := 'Conflito ao gerar token. Verifique se ja não existe um tokem para essa nota.';
+    Result.MensagemErro := 'Conflito ao gerar token. Verifique se ja nao existe um token para essa nota.';
     Exit;
   end;
 
-  // NFE-A1B2C3D4 (usa UUID do uValidacoes)
-  TokenGerado := 'NFE-' + UpperCase(Copy(StringReplace(GerarCorrelationId, '-', '', [rfReplaceAll]), 1, 8));
+  //Buscar itens da NF no ERP fora da transacao (leitura com conexao propria)
+  ItensNota := FRepository.BuscarItensNotaErp(ADados.CodLoja, NumeroNotaLimpo, ACorrelationId);
 
-  FRepository.SalvarTokenConferencia(ADados.CodLoja, NumeroNotaLimpo, TokenGerado, ACorrelationId);
+  if Length(ItensNota) = 0 then
+  begin
+    Result.HttpStatus := 404;
+    Result.CodigoErro := 'NOTA_SEM_ITENS';
+    Result.MensagemErro := 'Nota fiscal nao encontrada ou sem itens no ERP.';
+    Exit;
+  end;
+
+  //Gerar o token (regra de negocio no Service)
+  TokenGerado := 'NFE-' + IntToStr(ADados.CodLoja) + UpperCase(Copy(StringReplace(GerarCorrelationId, '-', '', [rfReplaceAll]), 1, 8));
+
+  //Abrir transacao no Service (padrao TTransacao)
+  Transacao := TTransacao.Create(ACorrelationId);
+  try
+    Transacao.Iniciar;
+    try
+      //Inserir cabecalho e obter CodigoConferencia
+      CodigoConferencia := FRepository.InserirCabecalhoConferencia(ADados.CodLoja, NumeroNotaLimpo, TokenGerado, ACorrelationId, Transacao.Banco);
+
+      //Inserir cada item na mesma transacao
+      for I := 0 to High(ItensNota) do
+        FRepository.InserirItemConferencia(CodigoConferencia, ItensNota[I], ACorrelationId, Transacao.Banco);
+
+
+      Transacao.Commit;
+    except
+      // Se falhar qualquer passo, desfaz cabecalho e itens
+      Transacao.Rollback;
+      raise;
+    end;
+    finally
+      Transacao.Free;
+    end;
 
   TLogger.Info(Format('Service: token %s gerado para NF %s (loja=%d).',[TokenGerado, NumeroNotaLimpo, ADados.CodLoja]), ACorrelationId);
 
@@ -281,5 +317,6 @@ begin
     Produto.Free;
   end;
 end;
+
 
 end.

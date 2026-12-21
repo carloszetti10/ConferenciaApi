@@ -5,7 +5,7 @@ if not exist lib\service mkdir lib\service
 if not exist lib\manager mkdir lib\manager
 if not exist bin mkdir bin
 set Z=libs\zeoslib\src
-set FPC=C:\lazarus\fpc\3.2.2\bin\x86_64-win64\fpc.exe
+set FPC=C:\lazarus\fpc\3.2.2\bin\i386-win32\fpc.exe
 
 echo Compilando API Console (NortesysConferenciaApi.exe)...
 "%FPC%" -Pi386 -Twin32 -Mdelphi -O1 -FUlib\api -FEbin ^

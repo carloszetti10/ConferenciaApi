@@ -10,11 +10,29 @@ uses
 type
   { TConferenciaRepository }
 
+  TDadosItemNotaErp = record
+    Item: Integer;
+    CodigoProduto: Int64;
+    Nome: string;
+    CodigoBarra: Int64;
+    QuantidadeEsperada: Double;
+    Unidade: string;
+    FatorConversao: Double;
+    CodEnderecamento : String;
+    Bloco, Rua, Platel : string;
+  end;
+
+  TListaItensNotaErp = array of TDadosItemNotaErp;
+
   TConferenciaRepository = class
   public
     function BuscarPorId(const AId: Integer; const ACorrelationId: string): TConferenciaModel;
     function TokenNfeExisteNaLoja(const ANfe: string; ACodLoja: Integer; const ACorrelationId: string): Boolean;
-    procedure SalvarTokenConferencia(ACodLoja: Integer; const ANumeroNota, AToken, ACorrelationId: string);
+
+    function BuscarItensNotaErp(ACodLoja: Integer; const ANumeroNota, ACorrelationId: string): TListaItensNotaErp;
+    function InserirCabecalhoConferencia(ACodLoja: Integer; const ANumeroNota, AToken, ACorrelationId: string; ABanco: TConexaoBanco = nil): Int64;
+    procedure InserirItemConferencia(ACodigoConferencia: Int64; const AItem: TDadosItemNotaErp; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
+
 
     function BuscarPeloTokenELoja(const AToken: string; ACodLoja: Integer;const ACorrelationId: string): TConferenciaModel;
     function BuscarCabecalhoPorIdELoja(AIdConferencia: Int64; ACodLoja: Integer; const ACorrelationId: string): TConferenciaModel;
@@ -58,31 +76,6 @@ begin
     finally
       Banco.Free;
     end;
-end;
-
-procedure TConferenciaRepository.SalvarTokenConferencia(ACodLoja: Integer;
-   const ANumeroNota, AToken, ACorrelationId: string);
-var
-Banco: TConexaoBanco;
-Query: TZQuery;
-begin
-  Banco := TConexaoBanco.Create(ACorrelationId);
-  try
-    Banco.Conectar;
-    Query := Banco.CriarQuery(
-          'INSERT INTO CONFERENCIA_NF (CODLOJA, NUMERONF, TOKENNOTA) ' +
-          'VALUES (:CODLOJA, :NUMERONF, :TOKEN)');
-    try
-      Query.ParamByName('CODLOJA').AsInteger := ACodLoja;
-      Query.ParamByName('NUMERONF').AsString := Trim(ANumeroNota);
-      Query.ParamByName('TOKEN').AsString := AToken;
-      Query.ExecSQL;
-    finally
-      Query.Free;
-    end;
-  finally
-    Banco.Free;
-  end;
 end;
 
 function TConferenciaRepository.BuscarPeloTokenELoja(
@@ -486,6 +479,144 @@ begin
 end;
 
 
+//BUSCAR PRODUTOS DA NOTA
+function TConferenciaRepository.BuscarItensNotaErp(ACodLoja: Integer;
+    const ANumeroNota, ACorrelationId: string): TListaItensNotaErp;
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
+  Count: Integer;
+begin
+  Result := nil;
+  Count := 0;
+  Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    Banco.Conectar;
+    Query := Banco.CriarQuery(
+      'SELECT ' +
+      '  NI.ITEM, ' +
+      '  NI.PRODUTO, ' +
+      '  P.NOME, ' +
+      '  P.CBARRA, ' +
+      '  NI.QUANTIDADE, ' +
+      '  P.UNIDADE_COMPRA AS UNIDADE, ' +
+      '  NI.EMBALAGEM AS FATOR_CONVERSAO, ' +
+      '  PL.CODIGO_ENDERECAMENTO, ' +
+      '  PL.BLOCO, ' +
+      '  PL.RUA, ' +
+      '  PL.PLATEL ' +
+      'FROM NFITENS NI ' +
+      'INNER JOIN PRODLOJAS PL ON PL.CODIGO = NI.PRODUTO ' +
+      'INNER JOIN PRODUTOS P ON P.CODIGO = PL.CODIGO ' +
+      'WHERE NI.NNF = :NUMERONF ' +
+      'AND NI.CODLOJA = :CODLOJA ' +
+      'ORDER BY NI.ITEM');
+    try
+      Query.ParamByName('NUMERONF').AsString := Trim(ANumeroNota);
+      Query.ParamByName('CODLOJA').AsInteger := ACodLoja;
+      Query.Open;
 
+      while not Query.EOF do
+      begin
+        SetLength(Result, Count + 1);
+        Result[Count].Item := Query.FieldByName('ITEM').AsInteger;
+        Result[Count].CodigoProduto := Query.FieldByName('PRODUTO').AsLargeInt;
+        Result[Count].Nome := Query.FieldByName('NOME').AsString;
+        Result[Count].CodigoBarra := Query.FieldByName('CBARRA').AsLargeInt;
+        Result[Count].QuantidadeEsperada := Query.FieldByName('QUANTIDADE').AsFloat;
+        Result[Count].Unidade := Query.FieldByName('UNIDADE').AsString;
+        Result[Count].FatorConversao := Query.FieldByName('FATOR_CONVERSAO').AsFloat;
+        Result[Count].CodEnderecamento := Query.FieldByName('CODIGO_ENDERECAMENTO').AsString;
+
+        Result[Count].Bloco := Query.FieldByName('BLOCO').AsString;
+        Result[Count].Rua := Query.FieldByName('RUA').AsString;
+        Result[Count].Platel := Query.FieldByName('PLATEL').AsString;
+        Inc(Count);
+        Query.Next;
+      end;
+    finally
+      Query.Free;
+    end;
+  finally
+    Banco.Free;
+  end;
+end;
+
+function TConferenciaRepository.InserirCabecalhoConferencia(ACodLoja: Integer;const ANumeroNota, AToken, ACorrelationId: string;ABanco: TConexaoBanco): Int64;
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
+begin
+  Result := 0;
+  if ABanco <> nil then
+    Banco := ABanco
+  else
+    Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    if ABanco = nil then
+      Banco.Conectar;
+
+    Query := Banco.CriarQuery(
+      'INSERT INTO CONFERENCIA_NF (CODLOJA, NUMERONF, TOKENNOTA) ' +
+      'OUTPUT INSERTED.CODIGO ' +
+      'VALUES (:CODLOJA, :NUMERONF, :TOKEN)');
+    try
+      Query.ParamByName('CODLOJA').AsInteger := ACodLoja;
+      Query.ParamByName('NUMERONF').AsString := Trim(ANumeroNota);
+      Query.ParamByName('TOKEN').AsString := AToken;
+      Query.Open;
+
+      if not Query.IsEmpty then
+        Result := Query.FieldByName('CODIGO').AsLargeInt;
+    finally
+      Query.Free;
+    end;
+  finally
+    if ABanco = nil then
+      Banco.Free;
+  end;
+end;
+
+procedure TConferenciaRepository.InserirItemConferencia(
+    ACodigoConferencia: Int64; const AItem: TDadosItemNotaErp;
+    const ACorrelationId: string; ABanco: TConexaoBanco);
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
+begin
+  if ABanco <> nil then
+    Banco := ABanco
+  else
+    Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    if ABanco = nil then
+      Banco.Conectar;
+
+    Query := Banco.CriarQuery(
+      'INSERT INTO CONFERENCIA_NF_ITENS (' +
+      '  CODIGO_CONFERENCIA, NOME, ITEM, CODIGO_PRODUTO, CODIGO_BARRA, ' +
+      '  QUANTIDADE_ESPERADA, QUANTIDADE_CONFERIDA, UNIDADE, FATOR_CONVERSAO, STATUS' +
+      ') VALUES (' +
+      '  :CODIGO_CONFERENCIA, :NOME, :ITEM, :CODIGO_PRODUTO, :CODIGO_BARRA, ' +
+      '  :QUANTIDADE_ESPERADA, 0, :UNIDADE, :FATOR_CONVERSAO, ''PENDENTE''' +
+      ')');
+    try
+      Query.ParamByName('CODIGO_CONFERENCIA').AsLargeInt := ACodigoConferencia;
+      Query.ParamByName('NOME').AsString := AItem.Nome;
+      Query.ParamByName('ITEM').AsInteger := AItem.Item;
+      Query.ParamByName('CODIGO_PRODUTO').AsLargeInt := AItem.CodigoProduto;
+      Query.ParamByName('CODIGO_BARRA').AsLargeInt := AItem.CodigoBarra;
+      Query.ParamByName('QUANTIDADE_ESPERADA').AsFloat := AItem.QuantidadeEsperada;
+      Query.ParamByName('UNIDADE').AsString := AItem.Unidade;
+      Query.ParamByName('FATOR_CONVERSAO').AsFloat := AItem.FatorConversao;
+      Query.ExecSQL;
+    finally
+      Query.Free;
+    end;
+  finally
+    if ABanco = nil then
+      Banco.Free;
+  end;
+end;
 
 end.
