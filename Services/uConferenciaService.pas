@@ -68,6 +68,7 @@ var
   idOperacaoLimpa, TokenLimpo, StatusAtual : String;
   Conferencia: TConferenciaModel;
   Transacao: TTransacao;
+  Ganhou: Boolean;
 begin
   Result := Default(TResultadoIniciarConferencia);
   Result.Sucesso := False;
@@ -95,7 +96,7 @@ begin
 
     //verificar se o status atual pode alterar
     StatusAtual := UpperCase(Trim(Conferencia.Status));
-    if (StatusAtual = 'FINALIZADA') or (StatusAtual = 'CANCELADA') or (StatusAtual = 'CONFERIDA') or (StatusAtual = 'PROCESSADA') then
+    if (StatusAtual = 'FINALIZADA') or (StatusAtual = 'CANCELADA') or (StatusAtual = 'CONFERIDA') or (StatusAtual = 'PROCESSADA') or (StatusAtual = 'DIVERGENCIA') then
     begin
       TLogger.Aviso(Format('Service: conferencia %d com status %s; inicio bloqueado.',[Conferencia.Codigo, Conferencia.Status]),ACorrelationId);
 
@@ -108,16 +109,21 @@ begin
     // verificar se id da operacao esta vazio entao vai ser inicio de uma conerencia
     if Trim(Conferencia.CodOperacaoApp) = '' then
     begin
+      Ganhou := False;
       Transacao := TTransacao.Create(ACorrelationId);
       try
         Transacao.Iniciar;
         try
-          FRepository.InserirIdOperacao(idOperacaoLimpa, Conferencia.Codigo, ACorrelationId, Transacao.Banco);
-          FRepository.AlterarStatus('EM_CONFERENCIA', Conferencia.Codigo, ACorrelationId, Transacao.Banco);
-          FRepository.InserirUsuarioInicio(Conferencia.Codigo, userLogado, ACorrelationId, Transacao.Banco);
-          FRepository.InserirDataInicio(Conferencia.Codigo, ACorrelationId, Transacao.Banco);
-
-          Transacao.Commit;
+          Ganhou := FRepository.InserirIdOperacao(idOperacaoLimpa, Conferencia.Codigo, ACorrelationId, Transacao.Banco);
+          if Ganhou then
+          begin
+            FRepository.AlterarStatus('EM_CONFERENCIA', Conferencia.Codigo, ACorrelationId, Transacao.Banco);
+            FRepository.InserirUsuarioInicio(Conferencia.Codigo, userLogado, ACorrelationId, Transacao.Banco);
+            FRepository.InserirDataInicio(Conferencia.Codigo, ACorrelationId, Transacao.Banco);
+            Transacao.Commit;
+          end
+          else
+            Transacao.Rollback;
         except
           Transacao.Rollback;
           raise;
@@ -126,12 +132,21 @@ begin
         Transacao.Free;
       end;
 
+      if not Ganhou then
+      begin
+        TLogger.Aviso(Format('Service: conferencia %d ja foi iniciada por outra sessao (recebido=%s).',
+        [Conferencia.Codigo, idOperacaoLimpa]), ACorrelationId);
+        Result.HttpStatus := 409;
+        Result.CodigoErro := 'CONFERENCIA_EM_USO';
+        Result.MensagemErro := 'Esta conferencia ja esta em andamento em outra sessao.';
+        Exit;
+      end;
+
       Conferencia.CodOperacaoApp := idOperacaoLimpa;
       Conferencia.Status := 'EM_CONFERENCIA';
       Conferencia.UsuarioInicio := userLogado;
       Result.Resposta.Retomada := False;
 
-      //registrar logs
       TLogger.Info(Format('Service: idOperacao %s inserido na conferencia de codigo: %d.', [idOperacaoLimpa, Conferencia.Codigo]), ACorrelationId);
     end
     else
@@ -181,11 +196,11 @@ begin
 
   //Validacao dos dados de entrada (sem acessar banco)
   NumeroNotaLimpo := Trim(ADados.NumeroNota);
-  if (ADados.CodLoja <= 0) or (NumeroNotaLimpo = '') then
+  if (ADados.CodLoja <= 0) or (NumeroNotaLimpo = '') or (Length(NumeroNotaLimpo) > 30) then
   begin
     Result.HttpStatus := 400;
     Result.CodigoErro := 'DADOS_INVALIDOS';
-    Result.MensagemErro := 'numeroNota e codLoja sao obrigatorios.';
+    Result.MensagemErro := 'numeroNota (ate 30 caracteres) e codLoja sao obrigatorios.';
     Exit;
   end;
 

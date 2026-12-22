@@ -1,0 +1,227 @@
+﻿[
+    {
+        "Id":  "A1",
+        "Grupo":  "Infraestrutura",
+        "Feito":  "GET /api/v1/health",
+        "Esperado":  "HTTP 200 e status=\u0027ok\u0027",
+        "Obtido":  "HTTP 200, body={ \"sucesso\" : true, \"status\" : \"ONLINE\", \"versaoApi\" : \"1.0.0\", \"timestamp\" : \"2026-12-21T22:43:56-03:00\" }",
+        "Status":  "REPROVOU",
+        "Recomendacao":  "Garantir retorno 200 com status=\u0027ok\u0027"
+    },
+    {
+        "Id":  "A2",
+        "Grupo":  "Infraestrutura",
+        "Feito":  "GET /swagger, CSS, JS e /api-docs/openapi.json",
+        "Esperado":  "Todos 200 e openapi.json valido",
+        "Obtido":  "Todos 200; paths: /api/v1/health, /api/v1/auth/login, /api/v1/auth/refresh, /api/v1/auth/logout, /api/v1/enderecos/sincronizar, /api/v1/conferencias/gerarToken, /api/v1/conferencias/iniciar, /api/v1/produtos/consultar, /api/v1/produtos/por-endereco",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "A3",
+        "Grupo":  "Infraestrutura",
+        "Feito":  "GET /api/v1/nao-existe-teste",
+        "Esperado":  "HTTP 404 JSON padronizado com correlationId",
+        "Obtido":  "HTTP 404, codigo=ROTA_NAO_ENCONTRADA, correlationId=4b6883b1-811b-4266-92bd-3b00b23cd679",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "A4",
+        "Grupo":  "Infraestrutura",
+        "Feito":  "POST /api/v1/auth/login com JSON malformado",
+        "Esperado":  "HTTP 400 JSON_INVALIDO (nunca 500)",
+        "Obtido":  "HTTP 400, codigo=JSON_INVALIDO, correlationId=fac6e4eb-b97e-4dca-a9e7-2e4810462443",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "A5",
+        "Grupo":  "Infraestrutura",
+        "Feito":  "GET em rota POST (/api/v1/auth/login)",
+        "Esperado":  "HTTP 404 ou 405",
+        "Obtido":  "HTTP 405, body=Method Not Allowed",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "A6",
+        "Grupo":  "Infraestrutura",
+        "Feito":  "OPTIONS /api/v1/auth/login (CORS preflight)",
+        "Esperado":  "HTTP 200/204 com Access-Control-Allow-Origin",
+        "Obtido":  "HTTP 204, Allow-Origin=http://localhost:3000",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "A8",
+        "Grupo":  "Infraestrutura",
+        "Feito":  "GET /api/v1/teste-erro (AMBIENTE=DESENVOLVIMENTO)",
+        "Esperado":  "HTTP 500 ERRO_INTERNO sem vazar detalhe interno e com correlationId",
+        "Obtido":  "HTTP 500, codigo=ERRO_INTERNO, correlationId=069533ae-70a8-4dc5-a096-8fadd0b9fcc3, vazou=False",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "A7",
+        "Grupo":  "Infraestrutura",
+        "Feito":  "Verificar correlationId 069533ae-70a8-4dc5-a096-8fadd0b9fcc3 no log",
+        "Esperado":  "correlationId presente no arquivo de log",
+        "Obtido":  "Encontrado em api_20261221.log",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "B1",
+        "Grupo":  "Autenticacao",
+        "Feito":  "POST /auth/login SUPERVISOR (TESTE_SUPERV)",
+        "Esperado":  "HTTP 200 com accessToken e refreshToken",
+        "Obtido":  "HTTP 200, token=eyAidH..._TZ0, perfil=SUPERVISOR",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "B2",
+        "Grupo":  "Autenticacao",
+        "Feito":  "POST /auth/login ESTOQUISTA (TESTE_ESTOQ)",
+        "Esperado":  "HTTP 200 com accessToken",
+        "Obtido":  "HTTP 200, perfil=ESTOQUISTA",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "B3",
+        "Grupo":  "Autenticacao",
+        "Feito":  "POST /auth/login senha errada",
+        "Esperado":  "HTTP 401",
+        "Obtido":  "HTTP 401, body={ \"sucesso\" : false, \"codigo\" : \"CREDENCIAIS_INVALIDAS\", \"mensagem\" : \"Usuario ou senha invalidos.\", \"detalhes\" : {}, \"correlationId\" : \"4317fcb6-6fd2-472a-8ddf-4dc39640c34c\" }",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "B4",
+        "Grupo":  "Autenticacao",
+        "Feito":  "POST /auth/login usuario loja 1 tentando loja 2",
+        "Esperado":  "HTTP 403 ou 401",
+        "Obtido":  "HTTP 403, body={ \"sucesso\" : false, \"codigo\" : \"LOJA_NAO_AUTORIZADA\", \"mensagem\" : \"Usuario nao autorizado para a loja informada.\", \"detalhes\" : {}, \"correlationId\" : \"1f3e14cb-bba4-45c9-9897-9c1575b10e7b\" }",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "B5",
+        "Grupo":  "Autenticacao",
+        "Feito":  "POST /auth/refresh (invalido=401, valido=200)",
+        "Esperado":  "401 para invalido e 200 para valido",
+        "Obtido":  "invalido=401, valido=200",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "B6",
+        "Grupo":  "Permissoes",
+        "Feito":  "GET /produtos/consultar sem Authorization",
+        "Esperado":  "HTTP 401",
+        "Obtido":  "HTTP 401, body={ \"sucesso\" : false, \"codigo\" : \"TOKEN_AUSENTE\", \"mensagem\" : \"Token de autenticacao nao informado.\", \"detalhes\" : {}, \"correlationId\" : \"241f13d7-10c2-4014-bc5f-aa6f0d007a14\" }",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "B7",
+        "Grupo":  "Permissoes",
+        "Feito":  "X-Loja-Id sem acesso (2) e invalido (abc)",
+        "Esperado":  "HTTP 403 e HTTP 400",
+        "Obtido":  "outraLoja=403, lojaInvalida=400",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "C1",
+        "Grupo":  "Enderecos",
+        "Feito":  "POST /enderecos/sincronizar (criacao + idempotencia)",
+        "Esperado":  "HTTP 200 e mesmo codigo de endereco nas 2 chamadas",
+        "Obtido":  "Status1=200 Status2=200 cod1= cod2= etiqueta=END-3AC95C59445C",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "C2",
+        "Grupo":  "Enderecos",
+        "Feito":  "POST /enderecos/sincronizar produto sem endereco e inexistente",
+        "Esperado":  "4xx para sem endereco e 404 para inexistente",
+        "Obtido":  "semEnd=422 ({ \"sucesso\" : false, \"codigo\" : \"PRODUTO_SEM_ENDERECO\", \"mensagem\" : \"Produto nao possui endereco cadastrado no ERP.\", \"detalhes\" : {}, \"correlationId\" : \"0e20b5ae-89fe-41cd-84a4-2fa0ca96c681\" }), inex=404",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "D1",
+        "Grupo":  "Conferencias",
+        "Feito":  "POST /conferencias/gerarToken nota TESTE0001",
+        "Esperado":  "HTTP 200/201 com token",
+        "Obtido":  "HTTP 500, body={ \"sucesso\" : false, \"codigo\" : \"ERRO_INTERNO\", \"mensagem\" : \"Erro interno ao processar a requisicao.\", \"detalhes\" : {}, \"correlationId\" : \"e82f5cc2-82f4-445a-95fa-83564da354f0\" }",
+        "Status":  "REPROVOU",
+        "Recomendacao":  "Verificar geracao de token em CONFERENCIA_NF"
+    },
+    {
+        "Id":  "D2",
+        "Grupo":  "Conferencias",
+        "Feito":  "POST /conferencias/gerarToken duplicado e inexistente",
+        "Esperado":  "4xx e 404",
+        "Obtido":  "dup=500 ({ \"sucesso\" : false, \"codigo\" : \"ERRO_INTERNO\", \"mensagem\" : \"Erro interno ao processar a requisicao.\", \"detalhes\" : {}, \"correlationId\" : \"002f1e69-03e2-4148-ba40-d9dd6fa66839\" }), inex=500 ({ \"sucesso\" : false, \"codigo\" : \"ERRO_INTERNO\", \"mensagem\" : \"Erro interno ao processar a requisicao.\", \"detalhes\" : {}, \"correlationId\" : \"c2e0a014-1183-42f0-afa2-0b3cbd41f946\" })",
+        "Status":  "REPROVOU",
+        "Recomendacao":  "Validar duplicidade e nota inexistente"
+    },
+    {
+        "Id":  "D3",
+        "Grupo":  "Conferencias",
+        "Feito":  "POST /conferencias/iniciar",
+        "Esperado":  "HTTP 200",
+        "Obtido":  "Sem tokenNota do D1",
+        "Status":  "BLOQUEADO",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "D4",
+        "Grupo":  "Conferencias",
+        "Feito":  "POST /conferencias/iniciar token invalido",
+        "Esperado":  "HTTP 404",
+        "Obtido":  "HTTP 404, body={ \"sucesso\" : false, \"codigo\" : \"CONFERENCIA_NAO_ENCONTRADA\", \"mensagem\" : \"Conferência não encontrada.\", \"detalhes\" : {}, \"correlationId\" : \"72c023c2-2115-4270-a6d3-72fcef01468c\" }",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "E1",
+        "Grupo":  "Produtos",
+        "Feito":  "GET /produtos/consultar (barras, enderecamento, vazio=400, inex=404)",
+        "Esperado":  "200, 200, 400, 404",
+        "Obtido":  "barras=200, end=200, vazio=400, inex=404",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "E2",
+        "Grupo":  "Produtos",
+        "Feito":  "GET /produtos/consultar produto em 2 lojas filtrando loja=1",
+        "Esperado":  "HTTP 200 com dados da loja 1 (END-TESTE-3)",
+        "Obtido":  "HTTP 200, codEnd=END-TESTE-3",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "E3",
+        "Grupo":  "Produtos",
+        "Feito":  "GET /produtos/por-endereco",
+        "Esperado":  "200, 200, 400, 404",
+        "Obtido":  "Sem idEnderecoTeste de C1",
+        "Status":  "BLOQUEADO",
+        "Recomendacao":  ""
+    },
+    {
+        "Id":  "B8",
+        "Grupo":  "Autenticacao",
+        "Feito":  "POST /auth/logout e reuso de refreshToken revogado",
+        "Esperado":  "Logout 200 e reuso 401",
+        "Obtido":  "logout=200, reuso=401",
+        "Status":  "APROVOU",
+        "Recomendacao":  ""
+    }
+]

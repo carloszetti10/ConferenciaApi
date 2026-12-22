@@ -140,13 +140,11 @@ begin
   end;
 
   Produtos := nil;
-  Endereco := FRepository.BuscarEnderecoPorIdOuEtiqueta(
-    ADados.CodLoja, ADados.IdEndereco, EtiquetaLimpa, ACorrelationId);
+  Endereco := FRepository.BuscarEnderecoPorIdOuEtiqueta( ADados.CodLoja, ADados.IdEndereco, EtiquetaLimpa, ACorrelationId);
   try
     if Endereco = nil then
     begin
-      TLogger.Aviso(Format('ProdutoService: endereco nao encontrado (loja=%d, idEndereco=%d, etiqueta="%s").',
-        [ADados.CodLoja, ADados.IdEndereco, EtiquetaLimpa]), ACorrelationId);
+      TLogger.Aviso(Format('ProdutoService: endereco nao encontrado (loja=%d, idEndereco=%d, etiqueta="%s").',[ADados.CodLoja, ADados.IdEndereco, EtiquetaLimpa]), ACorrelationId);
       Result.HttpStatus := 404;
       Result.CodigoErro := 'ENDERECO_NAO_ENCONTRADO';
       Result.MensagemErro := 'Endereco nao encontrado.';
@@ -155,8 +153,7 @@ begin
 
     Produtos := FRepository.ListarProdutosPorEndereco(ADados.CodLoja, Endereco, ACorrelationId);
 
-    TLogger.Info(Format('ProdutoService: endereco %d (%s) consultado com %d produto(s) (loja=%d).',
-      [Endereco.Codigo, Endereco.CodigoEtiqueta, Length(Produtos), ADados.CodLoja]), ACorrelationId);
+    TLogger.Info(Format('ProdutoService: endereco %d (%s) consultado com %d produto(s) (loja=%d).',[Endereco.Codigo, Endereco.CodigoEtiqueta, Length(Produtos), ADados.CodLoja]), ACorrelationId);
 
     Result.Sucesso := True;
     Result.HttpStatus := 200;

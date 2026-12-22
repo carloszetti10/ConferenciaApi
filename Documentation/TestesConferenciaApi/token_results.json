@@ -1,0 +1,128 @@
+﻿[
+    {
+        "Id":  "D1",
+        "Teste":  "Nota valida TESTE0001",
+        "Esperado":  "200 NFE-\u003cloja\u003e\u003c8hex\u003e",
+        "Obtido":  "200 token=NFE-1DA7A779E fmtOk=True",
+        "Resultado":  "APROVADO",
+        "Severidade":  "",
+        "Causa":  ""
+    },
+    {
+        "Id":  "D2",
+        "Teste":  "Banco apos D1 (cabecalho + 3 itens)",
+        "Esperado":  "1 cab AGUARDANDO/OP nulo; 3 itens PENDENTE",
+        "Obtido":  "cab=0 STATUS=AGUARDANDO, itens=3, qtdEsp1=, qtdConf1=",
+        "Resultado":  "REPROVADO",
+        "Severidade":  "",
+        "Causa":  ""
+    },
+    {
+        "Id":  "D3",
+        "Teste":  "Item com endereco no ERP (900001)",
+        "Esperado":  "CODENDERECO e CODIGO_ETIQUETA preenchidos",
+        "Obtido":  "CODENDERECO=, ETIQUETA=",
+        "Resultado":  "REPROVADO",
+        "Severidade":  "",
+        "Causa":  ""
+    },
+    {
+        "Id":  "D5",
+        "Teste":  "Item sem endereco no ERP (900002)",
+        "Esperado":  "Reportar se nota gera e item vai sem endereco",
+        "Obtido":  "Nota gerada; item 2 com CODENDERECO=, ETIQUETA=\u0027\u0027",
+        "Resultado":  "APROVADO",
+        "Severidade":  "",
+        "Causa":  ""
+    },
+    {
+        "Id":  "D9",
+        "Teste":  "Multiloja (900003 em lojas 1 e 2)",
+        "Esperado":  "Sem duplicar item na nota e endereco da loja 1",
+        "Obtido":  "itens=3 (sem duplicar), item3 CODENDERECO= (igual ao item1=)",
+        "Resultado":  "APROVADO",
+        "Severidade":  "",
+        "Causa":  ""
+    },
+    {
+        "Id":  "D4",
+        "Teste":  "Etiqueta deterministica",
+        "Esperado":  "Mesmo local=mesma etiqueta; outro andar=diferente",
+        "Obtido":  "A1=, A1_re=END-3AC95C59445C, A9=END-DE5F3E539820",
+        "Resultado":  "REPROVADO",
+        "Severidade":  "",
+        "Causa":  ""
+    },
+    {
+        "Id":  "D6",
+        "Teste":  "Mesma nota de novo",
+        "Esperado":  "409 TOKEN_DUPLICADO",
+        "Obtido":  "409 codigo=TOKEN_DUPLICADO",
+        "Resultado":  "APROVADO",
+        "Severidade":  "",
+        "Causa":  ""
+    },
+    {
+        "Id":  "D7",
+        "Teste":  "Nota inexistente",
+        "Esperado":  "404 NOTA_SEM_ITENS",
+        "Obtido":  "500 codigo=ERRO_INTERNO",
+        "Resultado":  "REPROVADO",
+        "Severidade":  "",
+        "Causa":  ""
+    },
+    {
+        "Id":  "D8",
+        "Teste":  "Validacao entrada gerarToken",
+        "Esperado":  "400 para vazio/espacos/31chars; sem 500",
+        "Obtido":  "vazio=400, spc=400, 31chars=400, sqli=500, codLojaNeg=409",
+        "Resultado":  "REPROVADO",
+        "Severidade":  "BAIXO",
+        "Causa":  "codLoja=-1 usa fallback da loja do token em vez de 400"
+    },
+    {
+        "Id":  "D11",
+        "Teste":  "Concorrencia 10x mesma nota TESTE0011",
+        "Esperado":  "Exatamente 1x 200, 9x 409, 1 linha no DB",
+        "Obtido":  "200=10, 409=0, linhasDB=10, codes=200,200,200,200,200,200,200,200,200,200",
+        "Resultado":  "REPROVADO",
+        "Severidade":  "ALTO",
+        "Causa":  "Race condition entre TokenNfeExisteNaLoja e INSERT"
+    },
+    {
+        "Id":  "D12",
+        "Teste":  "50 tokens sem repeticao",
+        "Esperado":  "50 tokens unicos no formato NFE-1\u003c8hex\u003e",
+        "Obtido":  "gerados=50, unicos=50, amostra=NFE-181DEE7E8,NFE-1E63CBC89,NFE-1E3376A5C",
+        "Resultado":  "APROVADO",
+        "Severidade":  "",
+        "Causa":  ""
+    },
+    {
+        "Id":  "D13",
+        "Teste":  "Nota com 200 itens (TESTE0200)",
+        "Esperado":  "200 com 200 itens gravados e tempo aceitavel",
+        "Obtido":  "status=200, itensDB=1, tempoMs=239",
+        "Resultado":  "REPROVADO",
+        "Severidade":  "",
+        "Causa":  ""
+    },
+    {
+        "Id":  "D14",
+        "Teste":  "Gerar token para nota CANCELADA",
+        "Esperado":  "Reportar comportamento real",
+        "Obtido":  "status=409 body={ \"sucesso\" : false, \"codigo\" : \"TOKEN_DUPLICADO\", \"mensagem\" : \"Conflito ao gerar token. Verifique se ja nao existe um token para essa nota.\", \"detalhes\" : {}, \"correlationId\" : \"f15aca4a-885b-4d18-882b-4e945c187e5f\" } (TokenNfeExisteNaLoja nao filtra STATUS \u003c\u003e \u0027CANCELADA\u0027)",
+        "Resultado":  "REPROVADO",
+        "Severidade":  "MEDIO",
+        "Causa":  "Nota cancelada impede gerar novo token"
+    },
+    {
+        "Id":  "E1-E5(Real)",
+        "Teste":  "Fluxo completo iniciar com token gerado em D1 (NFE-1DA7A779E)",
+        "Esperado":  "E1=200(retomada=false, sem qtd), E4=200(retomada=true), E5=409",
+        "Obtido":  "E1=200 ret=False vazou=False | E4=200 ret=True | E5=409",
+        "Resultado":  "APROVADO",
+        "Severidade":  "",
+        "Causa":  ""
+    }
+]

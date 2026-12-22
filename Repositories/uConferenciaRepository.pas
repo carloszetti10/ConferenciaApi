@@ -37,7 +37,7 @@ type
 
     function BuscarPeloTokenELoja(const AToken: string; ACodLoja: Integer;const ACorrelationId: string): TConferenciaModel;
     function BuscarCabecalhoPorIdELoja(AIdConferencia: Int64; ACodLoja: Integer; const ACorrelationId: string): TConferenciaModel;
-    procedure InserirIdOperacao(const AIdOperacao : String; AIdConferencia: Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
+    function InserirIdOperacao(const AIdOperacao: String; AIdConferencia: Int64;const ACorrelationId: string; ABanco: TConexaoBanco = nil): Boolean;
     procedure AlterarStatus(const AStatus: string; AIdConferencia: Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
     procedure InserirUsuarioInicio(AIdConferencia, AIdUsuario: Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
     procedure InserirDataInicio(AIdConferencia : Int64; const ACorrelationId: string; ABanco: TConexaoBanco = nil);
@@ -213,12 +213,13 @@ begin
   end;
 end;
 
-procedure TConferenciaRepository.InserirIdOperacao(const AIdOperacao: String;
-  AIdConferencia: Int64; const ACorrelationId: string; ABanco: TConexaoBanco);
+function TConferenciaRepository.InserirIdOperacao(const AIdOperacao: String;
+  AIdConferencia: Int64; const ACorrelationId: string; ABanco: TConexaoBanco): Boolean;
 var
   Banco: TConexaoBanco;
   Query: TZQuery;
 begin
+  Result := False;
   if ABanco <> nil then
     Banco := ABanco
   else
@@ -227,11 +228,14 @@ begin
     if ABanco = nil then
       Banco.Conectar;
     Query := Banco.CriarQuery(
-      'UPDATE CONFERENCIA_NF SET CODOPERACAOAPP = :CODOPERACAO WHERE CODIGO = :ID');
+      'UPDATE CONFERENCIA_NF SET CODOPERACAOAPP = :CODOPERACAO ' +
+      'WHERE CODIGO = :ID ' +
+      'AND (CODOPERACAOAPP IS NULL OR CODOPERACAOAPP = '''')');
     try
       Query.ParamByName('CODOPERACAO').AsString := AIdOperacao;
       Query.ParamByName('ID').AsLargeInt := AIdConferencia;
       Query.ExecSQL;
+      Result := Query.RowsAffected > 0;   // True = este aparelho ganhou a disputa
     finally
       Query.Free;
     end;
@@ -401,7 +405,7 @@ begin
       '  PL.PLATEL, ' +
       '  PL.ANDAR ' +
       'FROM NFITENS NI ' +
-      'INNER JOIN PRODLOJAS PL ON PL.CODIGO = NI.PRODUTO ' +
+      'INNER JOIN PRODLOJAS PL ON PL.CODIGO = NI.PRODUTO AND PL.CODLOJA = NI.CODLOJA ' +
       'INNER JOIN PRODUTOS P ON P.CODIGO = PL.CODIGO ' +
       'WHERE NI.NNF = :NUMERONF ' +
       'AND NI.CODLOJA = :CODLOJA ' +

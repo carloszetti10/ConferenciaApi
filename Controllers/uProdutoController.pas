@@ -103,8 +103,7 @@ begin
     if Resultado.Sucesso then
       EnviarJson(Res, Resultado.HttpStatus, ConsultarProdutosPorEnderecoResponseParaJson(Resultado.Resposta))
     else
-      EnviarJson(Res, Resultado.HttpStatus,
-        CriarRespostaErro(Resultado.CodigoErro, Resultado.MensagemErro, CorrelationId));
+      EnviarJson(Res, Resultado.HttpStatus, CriarRespostaErro(Resultado.CodigoErro, Resultado.MensagemErro, CorrelationId));
   finally
     Resultado.Resposta.Endereco.Free;
     for I := 0 to High(Resultado.Resposta.Produtos) do
