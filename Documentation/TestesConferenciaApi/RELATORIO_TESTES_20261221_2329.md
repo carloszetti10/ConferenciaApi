@@ -79,3 +79,57 @@
 3. **[ALTO]** Aplicar `PermissaoMiddleware` e validação de `codLoja` (contra a loja do usuário) em `POST /api/v1/conferencias/gerarToken` (`C2`, `C3`).
 4. **[MÉDIO]** Validar `Length(NumeroNotaLimpo) > 10` (ou alinhar `NFITENS.NNF` com `VARCHAR(30)`) para evitar `500 EOleException` em notas > 10 chars (`D7`, `D8`), e filtrar `STATUS <> 'CANCELADA'` em `TokenNfeExisteNaLoja` (`D14`).
 5. **[MÉDIO]** Bloquear `POST /conferencias/iniciar` quando `STATUS = 'DIVERGENTE'` (`E7`) com `409 SESSAO_ENCERRADA` (se essa for a regra de negócio desejada).
+
+
+---
+
+## Como Resolver os Testes Reprovados
+
+### 1. `D11` — Duplicidade em Requisições Simultâneas no `gerarToken` (CRÍTICO)
+- **Problema:** `FRepository.TokenNfeExisteNaLoja` é chamada **fora** da transação (`TTransacao`). Quando múltiplas requisições chegam ao mesmo tempo para a mesma nota, todas lêem `False` antes do primeiro `INSERT` e gravam linhas duplicadas em `CONFERENCIA_NF`.
+- **Como resolver:**
+  1. **Trava no SQL Server (garantia definitiva):** criar um índice único filtrado em `CONFERENCIA_NF` (também resolve `D14`):
+     ```sql
+     CREATE UNIQUE INDEX UX_CONFERENCIA_NF_ATIVA
+     ON dbo.CONFERENCIA_NF (NUMERONF, CODLOJA)
+     WHERE STATUS <> 'CANCELADA';
+     ```
+  2. **Transação + Lock no Pascal (`uConferenciaService.pas` e `uConferenciaRepository.pas`):**
+     - Passar `Transacao.Banco` para `TokenNfeExisteNaLoja` e executá-la **dentro** de `Transacao.Iniciar`, usando lock de atualização/faixa:
+       ```sql
+       SELECT TOP 1 1
+       FROM CONFERENCIA_NF WITH (UPDLOCK, HOLDLOCK)
+       WHERE NUMERONF = :NF AND CODLOJA = :CODLOJA AND STATUS <> 'CANCELADA'
+       ```
+     - No `except` do `INSERT`, se ocorrer violação de chave única (`2601` ou `2627` no SQL Server), fazer `Transacao.Rollback` e retornar HTTP `409` (`TOKEN_DUPLICADO`) em vez de `500`.
+
+### 2. `D13` — `CBARRA` vazio em `BuscarItensNotaErp` (ALTO — **Corrigido**)
+- **Problema:** Produtos do ERP com `CBARRA = ''` causavam `EConvertError - "" is an invalid integer` ao chamar `.AsLargeInt`.
+- **Solução aplicada em `Repositories\uConferenciaRepository.pas`:**
+  ```pascal
+  Result[Count].CodigoBarra := StrToInt64Def(Trim(Query.FieldByName('CBARRA').AsString), 0);
+  ```
+
+### 3. `C2` e `C3` — Permissão e Isolamento de Loja em `gerarToken` (ALTO / MÉDIO)
+- **Problema:** A rota `/api/v1/conferencias/gerarToken` usa apenas `[AuthMiddleware]` e não valida se `codLoja` do body pertence ao usuário autenticado.
+- **Como resolver:**
+  - Registrar a rota com `[AuthMiddleware, PermissaoConferenciaIniciar]` (ou permissão específica de `SUPERVISOR` em `uPermissaoMiddleware.pas`).
+  - No `PermissaoMiddleware` ou no `PostGerarTokenConferencia`, validar `codLoja` informado contra a loja autorizada do usuário (`UsuarioPossuiAcessoLoja`), retornando `403 LOJA_NAO_AUTORIZADA` quando divergir.
+
+### 4. `D7` e `D8` — `numeroNota` > 10 caracteres e `codLoja <= 0` (MÉDIO / BAIXO)
+- **Problema:** `NFITENS.NNF` é `VARCHAR(10)` no SQL Server, fazendo o driver ADO lançar `EOleException` (HTTP `500`) quando `numeroNota` tem entre 11 e 30 chars. Além disso, `codLoja = -1` no body cai no fallback da loja do token em vez de retornar `400`.
+- **Como resolver:**
+  - Validar `Length(NumeroNotaLimpo) > 10` em `GerarToken` (retornando `400 DADOS_INVALIDOS`) ou alinhar o tipo/tamanho do parâmetro/coluna com o DBA.
+  - Em `PostGerarTokenConferencia`, se `codLoja` foi informado no JSON com valor `<= 0`, retornar `400 DADOS_INVALIDOS` sem fazer fallback para `Contexto.Loja`.
+
+### 5. `D14` — Nota `CANCELADA` impedindo novo token (MÉDIO)
+- **Problema:** `TokenNfeExisteNaLoja` não filtra `STATUS <> 'CANCELADA'`.
+- **Como resolver:** Adicionar `AND STATUS <> 'CANCELADA'` na query de `TokenNfeExisteNaLoja` (em conjunto com o índice único filtrado `UX_CONFERENCIA_NF_ATIVA`).
+
+### 6. `E7` — `iniciar` permitindo status `DIVERGENTE` (MÉDIO)
+- **Problema:** `IniciarConferencia` bloqueia `FINALIZADA`, `CANCELADA`, `CONFERIDA`, `PROCESSADA` e `DIVERGENCIA`, mas a constraint do banco usa `'DIVERGENTE'`.
+- **Como resolver:** Trocar `'DIVERGENCIA'` por `'DIVERGENTE'` em `uConferenciaService.pas` (linha 99) caso conferências divergentes não devam ser reabertas pelo app.
+
+### 7. `A1` — Divergência de contrato em `/api/v1/health` (BAIXO)
+- **Problema:** O endpoint retorna `"status": "ONLINE"`, enquanto o `README.md` documenta `"status": "ok"`.
+- **Como resolver:** Alinhar o texto do `README.md` para `"ONLINE"` ou ajustar `uHealthController.pas` para `"ok"`.

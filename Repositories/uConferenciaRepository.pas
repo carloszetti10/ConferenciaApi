@@ -421,7 +421,7 @@ begin
         Result[Count].Item := Query.FieldByName('ITEM').AsInteger;
         Result[Count].CodigoProduto := Query.FieldByName('PRODUTO').AsLargeInt;
         Result[Count].Nome := Query.FieldByName('NOME').AsString;
-        Result[Count].CodigoBarra := Query.FieldByName('CBARRA').AsLargeInt;
+        Result[Count].CodigoBarra := StrToInt64Def(Trim(Query.FieldByName('CBARRA').AsString), 0);
         Result[Count].QuantidadeEsperada := Query.FieldByName('QUANTIDADE').AsFloat;
         Result[Count].Unidade := Query.FieldByName('UNIDADE').AsString;
         Result[Count].FatorConversao := Query.FieldByName('FATOR_CONVERSAO').AsFloat;
