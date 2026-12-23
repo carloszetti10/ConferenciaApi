@@ -556,12 +556,11 @@ object FrmManager: TFrmManager
             TabOrder = 3
             Style = nlsDropDown
             Items.Strings = (
-              'ado'
               'odbc_w'
-              'FreeTDS_MsSQL>=2005'
+              'ado'
             )
             ItemIndex = 0
-            Text = 'ado'
+            Text = 'odbc_w'
             CornerRadius = 7
             BorderColor = 14014684
             FocusBorderColor = 4937497

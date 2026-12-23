@@ -5,7 +5,7 @@ unit uDatabase;
 interface
 
 uses
-  SysUtils, ZConnection, ZDataset, ZDbcIntfs, uConfig, uDatabaseConfig, uLogger;
+  SysUtils, SyncObjs, ZConnection, ZDataset, ZDbcIntfs, uConfig, uDatabaseConfig, uLogger;
 
 type
   TConexaoBanco = class;
@@ -21,6 +21,7 @@ type
     FConexao: TZConnection;
     FConfig: TDatabaseConfig;
     FCorrelationId: string;
+    FUsarPool: Boolean;
   public
     constructor Create(const ACfg: TDatabaseConfig; const ACorrelationId: string = ''); overload;
     constructor Create(const ACorrelationId: string = ''); overload;
@@ -62,7 +63,95 @@ begin
     Result := 'Provider=SQLOLEDB;Data Source=' + DataSource + ';Initial Catalog=' + Result + ';'
   else if SameText(ACfg.Protocolo, 'odbc_w') or SameText(ACfg.Protocolo, 'odbc_a') then
     Result := 'Driver={ODBC Driver 17 for SQL Server};Server=' + DataSource +
-      ';Database=' + Result + ';TrustServerCertificate=yes;';
+      ';Database=' + Result + ';TrustServerCertificate=yes;MARS_Connection=Yes;';
+end;
+
+const
+  MAX_POOL_CONEXOES = 20;
+
+var
+  FPoolLock: TCriticalSection;
+  FPoolConexoes: array of TZConnection;
+
+function CriarNovaConexao(const ACfg: TDatabaseConfig): TZConnection;
+begin
+  Result := TZConnection.Create(nil);
+  Result.LoginPrompt := False;
+  Result.AutoCommit := True;
+  Result.TransactIsolationLevel := tiReadCommitted;
+  Result.Protocol := ACfg.Protocolo;
+  Result.HostName := ACfg.Host;
+  Result.Port := ACfg.Porta;
+  Result.Database := MontarDatabaseZeos(ACfg);
+  Result.User := ACfg.Usuario;
+  Result.Password := ACfg.Senha;
+end;
+
+function ObterConexaoDoPool: TZConnection;
+var
+  Ultimo: Integer;
+begin
+  Result := nil;
+  if FPoolLock = nil then
+    Exit;
+  FPoolLock.Enter;
+  try
+    Ultimo := High(FPoolConexoes);
+    if Ultimo >= 0 then
+    begin
+      Result := FPoolConexoes[Ultimo];
+      SetLength(FPoolConexoes, Ultimo);
+    end;
+  finally
+    FPoolLock.Leave;
+  end;
+end;
+
+function DevolverConexaoAoPool(AConexao: TZConnection): Boolean;
+var
+  Tam: Integer;
+begin
+  Result := False;
+  if (FPoolLock = nil) or (AConexao = nil) then
+    Exit;
+  FPoolLock.Enter;
+  try
+    Tam := Length(FPoolConexoes);
+    if Tam < MAX_POOL_CONEXOES then
+    begin
+      SetLength(FPoolConexoes, Tam + 1);
+      FPoolConexoes[Tam] := AConexao;
+      Result := True;
+    end;
+  finally
+    FPoolLock.Leave;
+  end;
+end;
+
+procedure LimparPoolConexoes;
+var
+  I: Integer;
+begin
+  if FPoolLock = nil then
+    Exit;
+  FPoolLock.Enter;
+  try
+    for I := 0 to High(FPoolConexoes) do
+    begin
+      try
+        if Assigned(FPoolConexoes[I]) then
+        begin
+          if FPoolConexoes[I].Connected then
+            FPoolConexoes[I].Disconnect;
+          FPoolConexoes[I].Free;
+        end;
+      except
+      end;
+    end;
+    SetLength(FPoolConexoes, 0);
+  finally
+    FPoolLock.Leave;
+  end;
 end;
 
 constructor TConexaoBanco.Create(const ACfg: TDatabaseConfig; const ACorrelationId: string);
@@ -70,21 +159,19 @@ begin
   inherited Create;
   FConfig := ACfg;
   FCorrelationId := ACorrelationId;
-  FConexao := TZConnection.Create(nil);
-  FConexao.LoginPrompt := False;
-  FConexao.AutoCommit := True;
-  FConexao.TransactIsolationLevel := tiReadCommitted;
-  FConexao.Protocol := FConfig.Protocolo;
-  FConexao.HostName := FConfig.Host;
-  FConexao.Port := FConfig.Porta;
-  FConexao.Database := MontarDatabaseZeos(FConfig);
-  FConexao.User := FConfig.Usuario;
-  FConexao.Password := FConfig.Senha;
+  FUsarPool := False;
+  FConexao := CriarNovaConexao(ACfg);
 end;
 
 constructor TConexaoBanco.Create(const ACorrelationId: string);
 begin
-  Create(ConfigApi.Banco, ACorrelationId);
+  inherited Create;
+  FConfig := ConfigApi.Banco;
+  FCorrelationId := ACorrelationId;
+  FUsarPool := True;
+  FConexao := ObterConexaoDoPool;
+  if FConexao = nil then
+    FConexao := CriarNovaConexao(FConfig);
 end;
 
 destructor TConexaoBanco.Destroy;
@@ -100,6 +187,17 @@ begin
         TLogger.Erro('Falha ao executar rollback automatico no destrutor: ' + E.Message, FCorrelationId);
     end;
   end;
+
+  if FUsarPool and Assigned(FConexao) and FConexao.Connected and (not FConexao.InTransaction) then
+  begin
+    if DevolverConexaoAoPool(FConexao) then
+    begin
+      FConexao := nil;
+      inherited Destroy;
+      Exit;
+    end;
+  end;
+
   try
     Desconectar;
   except
@@ -231,5 +329,13 @@ begin
     Banco.Free;
   end;
 end;
+
+initialization
+  FPoolLock := TCriticalSection.Create;
+  SetLength(FPoolConexoes, 0);
+
+finalization
+  LimparPoolConexoes;
+  FreeAndNil(FPoolLock);
 
 end.

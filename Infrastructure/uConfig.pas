@@ -99,7 +99,7 @@ begin
   ConfigApi.Banco.Database := '';
   ConfigApi.Banco.Usuario := '';
   ConfigApi.Banco.Senha := '';
-  ConfigApi.Banco.Protocolo := 'ado';
+  ConfigApi.Banco.Protocolo := 'odbc_w';
   ConfigApi.LogAtivo := True;
   ConfigApi.LogDiretorio := PastaExe + 'Logs';
   ConfigApi.LogNivel := 'DEBUG';
@@ -134,7 +134,7 @@ begin
       ConfigApi.Banco.Database := Trim(Ini.ReadString('BANCO', 'DATABASE', ''));
       ConfigApi.Banco.Usuario := Trim(Ini.ReadString('BANCO', 'USUARIO', ''));
       ConfigApi.Banco.Senha := Ini.ReadString('BANCO', 'SENHA', '');
-      ConfigApi.Banco.Protocolo := Trim(Ini.ReadString('BANCO', 'PROTOCOLO', 'ado'));
+      ConfigApi.Banco.Protocolo := Trim(Ini.ReadString('BANCO', 'PROTOCOLO', 'odbc_w'));
 
       ConfigApi.LogAtivo := Ini.ReadInteger('LOG', 'ATIVO', 1) = 1;
       ConfigApi.LogDiretorio := Trim(Ini.ReadString('LOG', 'DIRETORIO', 'Logs'));

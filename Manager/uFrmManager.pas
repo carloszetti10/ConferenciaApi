@@ -6,7 +6,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
-  ComCtrls, Menus, IniFiles, LCLIntf, Clipbrd, uServicoControle,
+  ComCtrls, Menus, IniFiles, Registry, LCLIntf, Clipbrd, uServicoControle,
   unt_nortesys_theme, unt_nortesys_types, unt_nortesys_panel,
   unt_nortesys_card, unt_nortesys_button, unt_nortesys_badge,
   unt_nortesys_edit, unt_nortesys_password, unt_nortesys_combobox,
@@ -143,6 +143,8 @@ type
     procedure AplicarFiltroLogs;
     procedure ExecutarAcaoServico(const AComando, AParametros, ADescricao: string);
     procedure ReiniciarServico;
+    function DriverOdbc17Instalado: Boolean;
+    function GarantirDriverOdbcSeNecessario: Boolean;
   public
   end;
 
@@ -259,7 +261,7 @@ begin
     edtBancoDatabase.Text := Ini.ReadString('BANCO', 'DATABASE', 'NORTESYS');
     edtBancoUsuario.Text := Ini.ReadString('BANCO', 'USUARIO', '');
     edtBancoSenha.Text := Ini.ReadString('BANCO', 'SENHA', '');
-    cbBancoProtocolo.Text := Ini.ReadString('BANCO', 'PROTOCOLO', 'ado');
+    cbBancoProtocolo.Text := Ini.ReadString('BANCO', 'PROTOCOLO', 'odbc_w');
 
     chkLogAtivo.Checked := Ini.ReadInteger('LOG', 'ATIVO', 1) <> 0;
     edtLogDiretorio.Text := Ini.ReadString('LOG', 'DIRETORIO', 'Logs');
@@ -290,6 +292,8 @@ begin
     edtBancoPorta.SetFocus;
     Exit;
   end;
+
+  GarantirDriverOdbcSeNecessario;
 
   ForceDirectories(ExtractFilePath(FCaminhoIni));
   Ini := TMemIniFile.Create(FCaminhoIni);
@@ -418,6 +422,7 @@ begin
     MessageDlg('Executavel do servico nao encontrado em: ' + CaminhoExe, mtError, [mbOK], 0);
     Exit;
   end;
+  GarantirDriverOdbcSeNecessario;
   ExecutarAcaoServico(CaminhoExe, '--install', 'instalar o servico');
 end;
 
@@ -436,7 +441,72 @@ end;
 
 procedure TFrmManager.btnIniciarClick(Sender: TObject);
 begin
+  GarantirDriverOdbcSeNecessario;
   ExecutarAcaoServico('sc.exe', 'start ' + NOME_SERVICO, 'iniciar o servico');
+end;
+
+function TFrmManager.DriverOdbc17Instalado: Boolean;
+var
+  Reg: TRegistry;
+begin
+  Result := False;
+  Reg := TRegistry.Create(KEY_READ);
+  try
+    Reg.RootKey := HKEY_LOCAL_MACHINE;
+    if Reg.KeyExists('SOFTWARE\ODBC\ODBCINST.INI\ODBC Driver 17 for SQL Server') or
+       Reg.KeyExists('SOFTWARE\WOW6432Node\ODBC\ODBCINST.INI\ODBC Driver 17 for SQL Server') then
+      Result := True;
+  finally
+    Reg.Free;
+  end;
+end;
+
+function TFrmManager.GarantirDriverOdbcSeNecessario: Boolean;
+var
+  CaminhoMsi, Erro: string;
+begin
+  Result := True;
+  if not SameText(Trim(cbBancoProtocolo.Text), 'odbc_w') then
+    Exit;
+
+  if DriverOdbc17Instalado then
+    Exit;
+
+  CaminhoMsi := FDiretorioBase + 'drivers' + PathDelim + 'msodbcsql_x86.msi';
+  if not FileExists(CaminhoMsi) then
+  begin
+    MessageDlg('O driver "ODBC Driver 17 for SQL Server" (32-bit) nao esta instalado e o instalador nao foi encontrado em:' +
+      LineEnding + CaminhoMsi, mtWarning, [mbOK], 0);
+    Result := False;
+    Exit;
+  end;
+
+  if MessageDlg('O driver "ODBC Driver 17 for SQL Server" (32-bit) nao foi encontrado nesta maquina.' + LineEnding +
+    'Deseja instalar agora automaticamente?', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+  begin
+    Result := False;
+    Exit;
+  end;
+
+  Screen.Cursor := crHourGlass;
+  try
+    if not ExecutarComandoElevado('msiexec.exe',
+      '/i "' + CaminhoMsi + '" IACCEPTMSODBCSQLLICENSETERMS=YES /qn /norestart',
+      FDiretorioBase, Erro) then
+    begin
+      MessageDlg('Falha ao instalar o ODBC Driver 17: ' + Erro, mtError, [mbOK], 0);
+      Result := False;
+      Exit;
+    end;
+  finally
+    Screen.Cursor := crDefault;
+  end;
+
+  Result := DriverOdbc17Instalado;
+  if Result then
+    MessageDlg('ODBC Driver 17 for SQL Server (32-bit) instalado com sucesso.', mtInformation, [mbOK], 0)
+  else
+    MessageDlg('A instalacao do ODBC Driver 17 foi executada, mas o driver ainda nao foi detectado no registro.', mtWarning, [mbOK], 0);
 end;
 
 procedure TFrmManager.btnPararClick(Sender: TObject);
