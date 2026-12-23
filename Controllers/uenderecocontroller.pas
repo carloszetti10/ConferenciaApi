@@ -6,7 +6,7 @@ interface
 
 uses
   SysUtils, fpjson, Horse,
-  uEnderecoDTO, uEnderecoService,
+  uEnderecoDTO, uEnderecoService, uConferenciaService,
   uAuthMiddleware, uJwtService, uJsonUtils, uErrorMiddleware;
 
 procedure PostSincronizarEndereco(Req: THorseRequest; Res: THorseResponse);
@@ -20,7 +20,9 @@ var
   Dto: TSincronizarEnderecoDTO;
   Contexto: TContextoUsuario;
   Resultado: TResultadoSincronizarEndereco;
-  CorrelationId: string;
+  ConferenciaService: TConferenciaService;
+  ChaveIntegracao, CorrelationId: string;
+  CodLojaIntegracao: Integer;
 begin
   CorrelationId := ObterCorrelationId(Req);
   Dto.CodLoja := 0;
@@ -36,10 +38,31 @@ begin
     JsonBody.Free;
   end;
 
-  if Dto.CodLoja <= 0 then
+  ChaveIntegracao := Trim(Req.Headers['X-Integracao-Key']);
+  if ChaveIntegracao <> '' then
+  begin
+    CodLojaIntegracao := 0;
+    ConferenciaService := TConferenciaService.Create;
+    try
+      if not ConferenciaService.ValidarChaveIntegracaoERP(ChaveIntegracao, CodLojaIntegracao, CorrelationId) then
+      begin
+        EnviarJson(Res, 401, CriarRespostaErro('CHAVE_INTEGRACAO_INVALIDA', 'Chave de integracao invalida ou inativa.', CorrelationId));
+        Exit;
+      end;
+    finally
+      ConferenciaService.Free;
+    end;
+    Dto.CodLoja := CodLojaIntegracao;
+  end
+  else
   begin
     Contexto := ObterUsuarioAutenticado(Req);
-    if Contexto <> nil then
+    if Contexto = nil then
+    begin
+      EnviarJson(Res, 401, CriarRespostaErro('NAO_AUTENTICADO', 'E necessario estar autenticado para sincronizar endereco.', CorrelationId));
+      Exit;
+    end;
+    if Dto.CodLoja <= 0 then
       Dto.CodLoja := Contexto.Loja;
   end;
 

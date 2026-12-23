@@ -25,6 +25,16 @@ type
     Resposta: TRefreshResponseDTO;
   end;
 
+   TResultadoLojas = record
+    Sucesso: Boolean;
+    HttpStatus: Integer;
+    CodigoErro: string;
+    MensagemErro: string;
+    Resposta: TLojasResponseDTO;
+  end;
+
+  { TAuthService }
+
   TAuthService = class
   private
     FRepository: TUsuarioRepository;
@@ -36,8 +46,9 @@ type
 
     function Autenticar(const ADados: TLoginRequestDTO; const ACorrelationId: string): TResultadoAutenticacao;
     function RenovarToken(const ADados: TRefreshRequestDTO; const ACorrelationId: string): TResultadoRefresh;
-    procedure RevogarSessao(const AJtiAccess: string; AExpiraEmAccess: Int64;
-      const ARefreshToken, ACorrelationId: string);
+    procedure RevogarSessao(const AJtiAccess: string; AExpiraEmAccess: Int64;const ARefreshToken, ACorrelationId: string);
+
+    function BuscarLojas(const ACorrelationId: string): TResultadoLojas;
   end;
 
 implementation
@@ -112,8 +123,7 @@ begin
     // Valida se o CODLOJA informado corresponde ao CODLOJA do usuario em USUARIONEW
     if Usuario.LojaPadrao <> ADados.CodLoja then
     begin
-      TLogger.Aviso(Format('AuthService: usuario %d tentou autenticar na loja %d (codLoja do usuario=%d).',
-        [Usuario.Codigo, ADados.CodLoja, Usuario.LojaPadrao]), ACorrelationId);
+      TLogger.Aviso(Format('AuthService: usuario %d tentou autenticar na loja %d (codLoja do usuario=%d).',[Usuario.Codigo, ADados.CodLoja, Usuario.LojaPadrao]), ACorrelationId);
       Result.HttpStatus := 403;
       Result.CodigoErro := 'LOJA_NAO_AUTORIZADA';
       Result.MensagemErro := 'Usuario nao autorizado para a loja informada.';
@@ -161,11 +171,11 @@ begin
 
     Result.Resposta.Loja.Codigo := DadosLoja.Codigo;
     Result.Resposta.Loja.Nome := DadosLoja.Nome;
+    Result.Resposta.Loja.fluxo:= DadosLoja.Fluxo;
     Result.Resposta.Loja.ExigirConferenciaNfEntrada := DadosLoja.ExigirConferenciaNfEntrada;
 
     // Nunca registrar senha ou tokens no log
-    TLogger.Info(Format('AuthService: login aprovado (usuario=%d, codLoja=%d, perfil=%s).',
-      [Usuario.Codigo, DadosLoja.Codigo, Usuario.Perfil]), ACorrelationId);
+    TLogger.Info(Format('AuthService: login aprovado (usuario=%d, codLoja=%d, perfil=%s).',[Usuario.Codigo, DadosLoja.Codigo, Usuario.Perfil]), ACorrelationId);
   finally
     Usuario.Free;
   end;
@@ -279,6 +289,19 @@ begin
   end;
 
   TLogger.Info('AuthService: sessao JWT revogada (logout).', ACorrelationId);
+end;
+
+function TAuthService.BuscarLojas(const ACorrelationId: string): TResultadoLojas;
+var
+  Lojas: TListaLojasModel;
+begin
+  Result := Default(TResultadoLojas);
+  Lojas := FRepository.BuscarTodasLojas(ACorrelationId);
+
+  Result.Sucesso := True;
+  Result.HttpStatus := 200;
+  Result.Resposta.Sucesso := True;
+  Result.Resposta.Lojas := Lojas;
 end;
 
 end.

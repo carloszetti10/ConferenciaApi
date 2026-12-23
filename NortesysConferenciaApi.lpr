@@ -11,7 +11,7 @@ uses
   Windows,
   {$ENDIF}
   SysUtils, Classes, uJsonUtils, uConfig, uDatabase, uLogger, uServidor,
-  uconferenciaItemModel, uItemConferenciaController, uEnderecoController, uEnderecoModel,
+  uconferenciaItemModel, uEnderecoController, uEnderecoModel,
   uEnderecoRepository, uEnderecoService;
 
 {$IFDEF MSWINDOWS}

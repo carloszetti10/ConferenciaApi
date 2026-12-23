@@ -15,13 +15,12 @@ type
     FCodigoEndereco: Int64;
     FCodigoProduto: Int64;
     FCodigoEtiqueta: string;
-    FCodigoBarra: Int64;
+    FCodigoBarra: string;
     FQuantidadeEsperada: Double;
     FQuantidadeConferida: Double;
     FStatus: string;
     FUnidade: string;
     FFatorConversao: Double;
-    FEndereco: String;
   public
     property Codigo: Int64 read FCodigo write FCodigo;
     property CodigoConferencia: Int64 read FCodigoConferencia write FCodigoConferencia;
@@ -31,7 +30,7 @@ type
     property CodigoProduto: Int64 read FCodigoProduto write FCodigoProduto;
     property CodigoEndereco: Int64 read FCodigoEndereco write FCodigoEndereco;
     property CodigoEtiqueta: string read FCodigoEtiqueta write FCodigoEtiqueta;
-    property CodigoBarra: Int64 read FCodigoBarra write FCodigoBarra;
+    property CodigoBarra: string read FCodigoBarra write FCodigoBarra;
     property QuantidadeEsperada: Double read FQuantidadeEsperada write FQuantidadeEsperada;
     property QuantidadeConferida: Double read FQuantidadeConferida write FQuantidadeConferida;
     property Status: string read FStatus write FStatus;

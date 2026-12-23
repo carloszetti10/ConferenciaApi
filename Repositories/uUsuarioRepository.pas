@@ -9,14 +9,16 @@ uses
 
 type
   { Repositorio de acesso as tabelas USUARIONEW, FUNCIONARIO e EMPRESA no SQL Server }
+
+  { TUsuarioRepository }
+
   TUsuarioRepository = class
   public
     function BuscarPorLogin(const ALogin, ACorrelationId: string): TUsuarioModel; virtual;
     function BuscarPorCodigo(ACodigoUsuario: Integer; const ACorrelationId: string): TUsuarioModel; virtual;
-    function UsuarioPossuiAcessoLoja(ACodigoUsuario, ACodigoLoja: Integer;
-      const ACorrelationId: string): Boolean; virtual;
-    function BuscarDadosLoja(ACodigoLoja: Integer; const ACorrelationId: string;
-      out ADadosLoja: TDadosLojaModel): Boolean; virtual;
+    function UsuarioPossuiAcessoLoja(ACodigoUsuario, ACodigoLoja: Integer;const ACorrelationId: string): Boolean; virtual;
+    function BuscarDadosLoja(ACodigoLoja: Integer; const ACorrelationId: string;out ADadosLoja: TDadosLojaModel): Boolean; virtual;
+    function BuscarTodasLojas(const ACorrelationId: string): TListaLojasModel;
   end;
 
 implementation
@@ -156,9 +158,9 @@ begin
   try
     Banco.Conectar;
     Query := Banco.CriarQuery(
-      'SELECT CODIGO, NOME ' +
-      'FROM EMPRESA ' +
-      'WHERE CODIGO = :CODLOJA'
+      'SELECT E.CODIGO, E.NOME, CF.EXIGIR_CONFERENCIA_NF_ENTRADA, CF.FLUXO ' +
+      'FROM EMPRESA E ' +
+      'INNER JOIN CONFERENCIA_NF_CONFIGURACOES CF ON CF.CODLOJA = E.CODIGO WHERE E.CODIGO = :CODLOJA'
     );
     try
       Query.ParamByName('CODLOJA').AsInteger := ACodigoLoja;
@@ -168,7 +170,8 @@ begin
       begin
         ADadosLoja.Codigo := Query.FieldByName('CODIGO').AsInteger;
         ADadosLoja.Nome := Trim(Query.FieldByName('NOME').AsString);
-        ADadosLoja.ExigirConferenciaNfEntrada := False;
+        ADadosLoja.ExigirConferenciaNfEntrada := Query.FieldByName('EXIGIR_CONFERENCIA_NF_ENTRADA').AsInteger = 1;
+        ADadosLoja.Fluxo := Query.FieldByName('FLUXO').AsInteger;
         Result := True;
       end;
     finally
@@ -178,5 +181,48 @@ begin
     Banco.Free;
   end;
 end;
+
+function TUsuarioRepository.BuscarTodasLojas(const ACorrelationId: string): TListaLojasModel;
+var
+  Banco: TConexaoBanco;
+  Query: TZQuery;
+  Loja: TDadosLojaModel;
+  Count: Integer;
+begin
+  Result := nil;
+  Count := 0;
+  Banco := TConexaoBanco.Create(ACorrelationId);
+  try
+    Banco.Conectar;
+    Query := Banco.CriarQuery(
+      'SELECT CF.CODLOJA, E.NOME, CF.EXIGIR_CONFERENCIA_NF_ENTRADA, CF.FLUXO ' +
+      'FROM CONFERENCIA_NF_CONFIGURACOES CF ' +
+      'INNER JOIN EMPRESA E ON E.CODIGO = CF.CODLOJA ' +
+      'ORDER BY CF.CODLOJA'
+    );
+    try
+      Query.Open;
+
+      while not Query.EOF do
+      begin
+        Loja := Default(TDadosLojaModel);
+        Loja.Codigo := Query.FieldByName('CODLOJA').AsInteger;
+        Loja.Fluxo := Query.FieldByName('FLUXO').AsInteger;
+        Loja.Nome := Trim(Query.FieldByName('NOME').AsString);
+        Loja.ExigirConferenciaNfEntrada := Query.FieldByName('EXIGIR_CONFERENCIA_NF_ENTRADA').AsInteger = 1;
+
+        SetLength(Result, Count + 1);
+        Result[Count] := Loja;
+        Inc(Count);
+        Query.Next;
+      end;
+    finally
+      Query.Free;
+    end;
+  finally
+    Banco.Free;
+  end;
+end;
+
 
 end.

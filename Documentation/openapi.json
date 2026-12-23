@@ -22,6 +22,12 @@
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "description": "Autenticacao JWT Bearer (HS256). Informe apenas o accessToken retornado no login."
+      },
+      "IntegracaoKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Integracao-Key",
+        "description": "Chave de integracao do ERP para geracao de token de conferencia (CONFERENCIA_NF_CONFIGURACOES.CHAVE_INTEGRACAO)."
       }
     }
   },
@@ -84,7 +90,8 @@
                   "loja": {
                     "codigo": 1,
                     "nome": "01 - Matriz",
-                    "exigirConferenciaNfEntrada": false
+                    "exigirConferenciaNfEntrada": false,
+                    "fluxo": 1
                   }
                 }
               }
@@ -183,12 +190,51 @@
         }
       }
     },
+    "/api/v1/lojas": {
+      "get": {
+        "tags": ["Autenticacao"],
+        "summary": "Lista todas as lojas configuradas para conferencia",
+        "description": "Retorna todas as lojas cadastradas na tabela CONFERENCIA_NF_CONFIGURACOES com seus respectivos nomes, configuracao de exigencia de conferencia e fluxo.",
+        "responses": {
+          "200": {
+            "description": "Lista de lojas retornada com sucesso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": true,
+                  "lojas": [
+                    {
+                      "codLoja": 1,
+                      "exigeConf": true,
+                      "fluxo": 1,
+                      "nome": "01 - Matriz"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/enderecos/sincronizar": {
       "post": {
         "tags": ["Enderecos"],
         "summary": "Sincroniza o endereco de um produto a partir do ERP",
-        "description": "Consulta o endereco do produto no ERP (BLOCO, RUA, PLATEL), reutiliza o registro existente na tabela ENDERECOS quando encontrado ou insere um novo registro e atualiza a associacao do produto. Caso codLoja nao seja informado ou seja <= 0, utiliza a loja do token JWT autenticado.",
-        "security": [{ "BearerAuth": [] }],
+        "description": "Consulta o endereco do produto no ERP (BLOCO, RUA, PLATEL), reutiliza o registro existente na tabela ENDERECOS quando encontrado ou insere um novo registro e atualiza a associacao do produto. Aceita autenticacao via header X-Integracao-Key (usando a loja vinculada a chave) ou via token JWT Bearer (caso codLoja nao seja informado ou seja <= 0, utiliza a loja do token JWT autenticado).",
+        "security": [
+          { "BearerAuth": [] },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Integracao-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de integracao do ERP (CONFERENCIA_NF_CONFIGURACOES.CHAVE_INTEGRACAO). Quando informada, dispensa o token JWT.",
+            "schema": { "type": "string" }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -216,6 +262,7 @@
                     "bloco": "A",
                     "rua": "02",
                     "platel": "03",
+                    "andar": "01",
                     "codigoEtiqueta": "1-A-02"
                   }
                 }
@@ -277,8 +324,20 @@
       "post": {
         "tags": ["Conferencias"],
         "summary": "Gera token unico de conferencia para uma nota fiscal",
-        "description": "Gera um token no formato NFE-XXXXXXXX para a nota fiscal e loja informadas. Caso codLoja nao seja informado ou seja <= 0, utiliza a loja do token JWT autenticado.",
-        "security": [{ "BearerAuth": [] }],
+        "description": "Gera um token no formato NFE-XXXXXXXX para a nota fiscal informada. Aceita autenticacao via header X-Integracao-Key (chave do ERP, usando a loja vinculada a chave) ou via token JWT Bearer (usando a loja do usuario autenticado).",
+        "security": [
+          { "BearerAuth": [] },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "X-Integracao-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de integracao do ERP (CONFERENCIA_NF_CONFIGURACOES.CHAVE_INTEGRACAO). Quando informada, dispensa o token JWT.",
+            "schema": { "type": "string" }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -297,7 +356,7 @@
               "application/json": {
                 "example": {
                   "sucesso": true,
-                  "token": "NFE-A1B2C3D4",
+                  "token": "NFE-1A2B3C4D",
                   "numeroNota": "000123",
                   "codLoja": 1
                 }
@@ -305,10 +364,13 @@
             }
           },
           "400": {
-            "description": "numeroNota/codLoja obrigatorios ou JSON invalido"
+            "description": "numeroNota/codLoja obrigatorios ou JSON invalido (DADOS_INVALIDOS / JSON_INVALIDO)"
           },
           "401": {
-            "description": "Token de autenticacao ausente, invalido ou expirado"
+            "description": "Chave de integracao invalida ou inativa (CHAVE_INTEGRACAO_INVALIDA), usuario nao autenticado (NAO_AUTENTICADO) ou token JWT ausente, invalido ou expirado"
+          },
+          "404": {
+            "description": "Nota fiscal nao encontrada ou sem itens no ERP (NOTA_SEM_ITENS)"
           },
           "409": {
             "description": "Conflito ao gerar token (TOKEN_DUPLICADO)"
@@ -354,11 +416,13 @@
                       {
                         "codigo": 10,
                         "codigoConferencia": 1,
+                        "nome": "PRODUTO EXEMPLO",
                         "item": 1,
                         "codigoEnderecamento": "END-001",
                         "codigoProduto": 100,
                         "codigoBarra": 7891234567890,
-                        "quantidadeEsperada": 10,
+                        "etiqueta": "1-A-02-03-01",
+                        "codigoEndereco": 5,
                         "quantidadeConferida": 0,
                         "status": "PENDENTE",
                         "unidade": "UN",
@@ -384,6 +448,131 @@
           },
           "409": {
             "description": "Conferencia ja esta em uso por outra sessao (CONFERENCIA_EM_USO) ou encerrada (SESSAO_ENCERRADA)"
+          }
+        }
+      }
+    },
+    "/api/v1/conferencias/status": {
+      "get": {
+        "tags": ["Conferencias"],
+        "summary": "Consulta o status de uma conferencia",
+        "description": "Retorna o status atual de uma conferencia a partir do token da nota e do idOperacao do aplicativo. Caso codLoja/loja nao seja informado, utiliza a loja do token JWT autenticado.",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "description": "Token da conferencia da nota fiscal (TOKENNOTA)",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "idOperacao",
+            "in": "query",
+            "required": true,
+            "description": "Identificador da operacao no aplicativo (CODOPERACAOAPP)",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "codLoja",
+            "in": "query",
+            "required": false,
+            "description": "Codigo da loja (opcional; tambem aceita query 'loja' ou header 'X-Loja-Id'; se omitido utiliza a loja do token JWT)",
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status da conferencia retornado com sucesso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": true,
+                  "codigo": 1,
+                  "tokenNota": "NFE-1A2B3C4D",
+                  "idOperacao": "550e8400-e29b-41d4-a716-446655440000",
+                  "codLoja": 1,
+                  "numeroNF": "000123",
+                  "status": "EM_CONFERENCIA"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados invalidos (token, idOperacao e codLoja sao obrigatorios)"
+          },
+          "401": {
+            "description": "Token de autenticacao ausente, invalido ou expirado"
+          },
+          "403": {
+            "description": "Usuario sem permissao (CONFERENCIA.VISUALIZAR) ou sem acesso a loja solicitada"
+          },
+          "404": {
+            "description": "Conferencia nao encontrada (CONFERENCIA_NAO_ENCONTRADA)"
+          },
+          "409": {
+            "description": "Conferencia ainda nao iniciada (CONFERENCIA_NAO_INICIADA) ou vinculada a outra operacao (CONFERENCIA_EM_USO)"
+          }
+        }
+      }
+    },
+    "/api/v1/conferencias/finalizar": {
+      "post": {
+        "tags": ["Conferencias"],
+        "summary": "Finaliza uma conferencia de nota fiscal",
+        "description": "Recebe os itens conferidos pelo aplicativo, valida a sessao (token, idOperacao e loja), registra o resultado da conferencia e atualiza o status final (CONFERIDA ou DIVERGENTE). Caso codLoja nao seja informado ou seja <= 0, utiliza a loja do token JWT autenticado.",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "token": "NFE-1A2B3C4D",
+                "idOperacao": "550e8400-e29b-41d4-a716-446655440000",
+                "codLoja": 1,
+                "itens": [
+                  {
+                    "codigoItem": 10,
+                    "codigoProduto": 100,
+                    "item": 1,
+                    "quantidadeConferida": 10
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Conferencia finalizada com sucesso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sucesso": true,
+                  "codigo": 1,
+                  "tokenNota": "NFE-1A2B3C4D",
+                  "idOperacao": "550e8400-e29b-41d4-a716-446655440000",
+                  "codLoja": 1,
+                  "numeroNF": "000123",
+                  "status": "CONFERIDA"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados invalidos (DADOS_INVALIDOS) ou lista de itens vazia (ITENS_OBRIGATORIOS)"
+          },
+          "401": {
+            "description": "Token de autenticacao ausente, invalido ou expirado"
+          },
+          "403": {
+            "description": "Usuario sem permissao (CONFERENCIA.FINALIZAR) ou sem acesso a loja solicitada"
+          },
+          "404": {
+            "description": "Conferencia nao encontrada (CONFERENCIA_NAO_ENCONTRADA)"
+          },
+          "409": {
+            "description": "Status invalido para finalizacao (STATUS_INVALIDO) ou conferencia pertence a outra operacao (CONFERENCIA_EM_USO)"
           }
         }
       }

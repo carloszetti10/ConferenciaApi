@@ -35,21 +35,54 @@ type
     Conferencia: TConferenciaModel;
   end;
 
-  TValidarProdutoDTO = record
-    IdConferencia: Int64;
+
+  TConsultarStatusConferenciaDTO = record
+    Token: string;
     CodLoja: Integer;
-    CodigoEnderecamento: string;
-    CodigoBarras: string;
+    IdOperacao: string;
   end;
 
-  TValidarProdutoRespostaDTO = record
-     Sucesso: Boolean;
-     Produto: TConferenciaItemModel;
+  TConsultarStatusConferenciaResponseDTO = record
+    Sucesso: Boolean;
+    Codigo: Int64;
+    TokenNota: string;
+    IdOperacao: string;
+    CodLoja: Int64;
+    NumeroNF: string;
+    Status: string;
+  end;
+
+  // DTO de entrada para cada item enviado pelo app ao finalizar a conferencia
+  TItemFinalizarConferenciaDTO = record
+    CodigoItem: Int64;
+    CodigoProduto: Int64;
+    Item: Integer;
+    QuantidadeConferida: Double;
+  end;
+
+  // DTO de entrada do endpoint POST /api/v1/conferencias/finalizar
+  TFinalizarConferenciaDTO = record
+    Token: string;
+    CodLoja: Integer;
+    IdOperacao: string;
+    Itens: array of TItemFinalizarConferenciaDTO;
+  end;
+
+  // DTO de resposta da finalizacao da conferencia
+  TFinalizarConferenciaResponseDTO = record
+    Sucesso: Boolean;
+    Codigo: Int64;
+    TokenNota: string;
+    IdOperacao: string;
+    CodLoja: Int64;
+    NumeroNF: string;
+    Status: string;
   end;
 
 function GerarTokenResponseParaJson(const AResp: TGerarTokenResponseDTO): TJSONObject;
 function IniciarConferenciaResponseParaJson(const AResp: TIniciarConferenciaResponseDTO): TJSONObject;
-function ValidarProdutoResponseParaJson(const AResp: TValidarProdutoRespostaDTO): TJSONObject;
+function ConsultarStatusConferenciaResponseParaJson(const AResp: TConsultarStatusConferenciaResponseDTO): TJSONObject;
+function FinalizarConferenciaResponseParaJson(const AResp: TFinalizarConferenciaResponseDTO): TJSONObject;
 
 implementation
 
@@ -110,30 +143,29 @@ begin
   end;
 end;
 
-
-
-
-function ValidarProdutoResponseParaJson(const AResp: TValidarProdutoRespostaDTO): TJSONObject;
-var
-  JsonProduto: TJSONObject;
+function ConsultarStatusConferenciaResponseParaJson(const AResp: TConsultarStatusConferenciaResponseDTO): TJSONObject;
 begin
   Result := TJSONObject.Create;
-
   Result.Add('sucesso', AResp.Sucesso);
+  Result.Add('codigo', AResp.Codigo);
+  Result.Add('tokenNota', AResp.TokenNota);
+  Result.Add('idOperacao', AResp.IdOperacao);
+  Result.Add('codLoja', AResp.CodLoja);
+  Result.Add('numeroNF', AResp.NumeroNF);
+  Result.Add('status', AResp.Status);
+end;
 
-  if Assigned(AResp.Produto) then
-  begin
-    JsonProduto := TJSONObject.Create;
-
-    JsonProduto.Add('codigoProduto', AResp.Produto.CodigoProduto);
-    JsonProduto.Add('nome', AResp.Produto.Nome);
-    JsonProduto.Add('codigoEnderecamento', AResp.Produto.CodigoEnderecamento);
-    JsonProduto.Add('codigoBarra', AResp.Produto.CodigoBarra);
-    JsonProduto.Add('unidade', AResp.Produto.Unidade);
-    JsonProduto.Add('fatorConversao', AResp.Produto.FatorConversao);
-
-    Result.Add('produto', JsonProduto);
-  end;
+function FinalizarConferenciaResponseParaJson(const AResp: TFinalizarConferenciaResponseDTO): TJSONObject;
+begin
+  // Serializa os dados principais retornados apos finalizar a conferencia
+  Result := TJSONObject.Create;
+  Result.Add('sucesso', AResp.Sucesso);
+  Result.Add('codigo', AResp.Codigo);
+  Result.Add('tokenNota', AResp.TokenNota);
+  Result.Add('idOperacao', AResp.IdOperacao);
+  Result.Add('codLoja', AResp.CodLoja);
+  Result.Add('numeroNF', AResp.NumeroNF);
+  Result.Add('status', AResp.Status);
 end;
 
 end.

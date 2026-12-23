@@ -12,6 +12,7 @@ procedure PostLogin(Req: THorseRequest; Res: THorseResponse);
 procedure PostRefresh(Req: THorseRequest; Res: THorseResponse);
 procedure PostLogout(Req: THorseRequest; Res: THorseResponse);
 
+procedure GetLojas(Req: THorseRequest; Res: THorseResponse);
 implementation
 
 procedure PostLogin(Req: THorseRequest; Res: THorseResponse);
@@ -61,8 +62,7 @@ begin
   if Resultado.Sucesso then
     EnviarJson(Res, Resultado.HttpStatus, LoginResponseParaJson(Resultado.Resposta))
   else
-    EnviarJson(Res, Resultado.HttpStatus,
-      CriarRespostaErro(Resultado.CodigoErro, Resultado.MensagemErro, CorrelationId));
+    EnviarJson(Res, Resultado.HttpStatus,CriarRespostaErro(Resultado.CodigoErro, Resultado.MensagemErro, CorrelationId));
 end;
 
 procedure PostRefresh(Req: THorseRequest; Res: THorseResponse);
@@ -158,5 +158,28 @@ begin
 
   EnviarJson(Res, 200, CriarRespostaSucesso('Logout realizado com sucesso.'));
 end;
+
+procedure GetLojas(Req: THorseRequest; Res: THorseResponse);
+var
+  Resultado: TResultadoLojas;
+  Service: TAuthService;
+  CorrelationId: string;
+begin
+  CorrelationId := ObterCorrelationId(Req);
+  Service := TAuthService.Create;
+  try
+    Resultado := Service.BuscarLojas(CorrelationId);
+  finally
+    Service.Free;
+  end;
+
+  if Resultado.Sucesso then
+    EnviarJson(Res, Resultado.HttpStatus, LojasResponseParaJson(Resultado.Resposta))
+  else
+    EnviarJson(Res, Resultado.HttpStatus,CriarRespostaErro(Resultado.CodigoErro, Resultado.MensagemErro, CorrelationId));
+end;
+
+
+
 
 end.

@@ -15,7 +15,9 @@ type
     Codigo: Integer;
     Nome: string;
     ExigirConferenciaNfEntrada: Boolean;
+    Fluxo : Integer;
   end;
+  TListaLojasModel = array of TDadosLojaModel;
 
   { Modelo de usuario da tabela USUARIONEW + FUNCIONARIO }
   TUsuarioModel = class

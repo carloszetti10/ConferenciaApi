@@ -11,10 +11,11 @@ uses
   uFrmManager,
   uServicoControle;
 
+{$R *.res}
+
 begin
   RequireDerivedFormResource := True;
-  Application.Title := 'Nortesys Conferencia API - Gerenciador';
-  Application.Scaled := True;
+  Application.Scaled:=True;
   Application.Initialize;
   Application.CreateForm(TFrmManager, FrmManager);
   Application.Run;

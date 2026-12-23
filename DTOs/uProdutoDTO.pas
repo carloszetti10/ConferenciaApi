@@ -49,7 +49,7 @@ begin
   if Assigned(AResp.Produto) then
   begin
     JsonProduto := TJSONObject.Create;
-    JsonProduto.Add('codigoProduto', IntToStr(AResp.Produto.Codigo));
+    JsonProduto.Add('codigoProduto', AResp.Produto.Codigo);
     JsonProduto.Add('codigoEnderecamento', AResp.Produto.CodigoEnderecamento);
     JsonProduto.Add('descricao', AResp.Produto.Descricao);
     JsonProduto.Add('codigoBarras', AResp.Produto.CodigoBarras);
@@ -85,7 +85,7 @@ begin
   if Assigned(AResp.Endereco) then
   begin
     JsonEndereco := TJSONObject.Create;
-    JsonEndereco.Add('idEndereco', IntToStr(AResp.Endereco.Codigo));
+    JsonEndereco.Add('idEndereco', AResp.Endereco.Codigo);
     JsonEndereco.Add('codigoEtiqueta', AResp.Endereco.CodigoEtiqueta);
     JsonEndereco.Add('rua', AResp.Endereco.Rua);
     JsonEndereco.Add('bloco', AResp.Endereco.Bloco);
@@ -102,7 +102,7 @@ begin
     if Assigned(AResp.Produtos[I]) then
     begin
       JsonItem := TJSONObject.Create;
-      JsonItem.Add('codigoProduto', IntToStr(AResp.Produtos[I].Codigo));
+      JsonItem.Add('codigoProduto', AResp.Produtos[I].Codigo);
       JsonItem.Add('codigoEnderecamento', AResp.Produtos[I].CodigoEnderecamento);
       JsonItem.Add('descricao', AResp.Produtos[I].Descricao);
       JsonItem.Add('codigoBarras', AResp.Produtos[I].CodigoBarras);

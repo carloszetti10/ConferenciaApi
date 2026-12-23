@@ -148,22 +148,21 @@ begin
   THorse.Post('/api/v1/auth/login', PostLogin);
   THorse.Post('/api/v1/auth/refresh', PostRefresh);
   THorse.Post('/api/v1/auth/logout', [AuthMiddleware], PostLogout);
+  THorse.Get('/api/v1/lojas', GetLojas);
 
   // Rotas  conferencias
-  THorse.Post('/api/v1/conferencias/gerarToken', [AuthMiddleware], PostGerarTokenConferencia);
+  THorse.Post('/api/v1/conferencias/gerarToken', [AuthOuIntegracaoMiddleware], PostGerarTokenConferencia);
   THorse.Post('/api/v1/conferencias/iniciar', [AuthMiddleware, PermissaoConferenciaIniciar], PostIniciarConferencia);
+  THorse.Get('/api/v1/conferencias/status', [AuthMiddleware, PermissaoConferenciaVisualizar], GetStatusConferencia);
+  THorse.Post('/api/v1/conferencias/finalizar', [AuthMiddleware, PermissaoConferenciaFinalizar], PostFinalizarConferencia);
 
   //endereco
-  THorse.Post('/api/v1/enderecos/sincronizar', [AuthMiddleware, PermissaoConferenciaGuardar], PostSincronizarEndereco);
+  THorse.Post('/api/v1/enderecos/sincronizar', [AuthOuIntegracaoMiddleware], PostSincronizarEndereco);
 
   //produtos
   THorse.Get('/api/v1/produtos/consultar', [AuthMiddleware, PermissaoConferenciaVisualizar], GetConsultarProduto);
   THorse.Get('/api/v1/produtos/por-endereco', [AuthMiddleware, PermissaoConferenciaVisualizar], GetConsultarProdutosPorEndereco);
 
-  // Rotas protegidas (AuthMiddleware -> PermissaoMiddleware -> Controller)
- // THorse.Get('/api/v1/produtos/:codigoBarras', [AuthMiddleware, PermissaoConferenciaVisualizar], GetProdutoPorCodigoBarras);
- // THorse.Get('/api/v1/enderecos/:id', [AuthMiddleware, PermissaoConferenciaVisualizar], GetEndereco);
-  //THorse.Get('/api/v1/notas-fiscais/pendentes', [AuthMiddleware, PermissaoConferenciaVisualizar], GetNotasPendentes);
 
   // Fallback 404
   THorse.All('/*', RotaNaoEncontrada);

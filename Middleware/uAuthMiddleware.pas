@@ -8,6 +8,7 @@ uses
   SysUtils, Horse, uConfig, uLogger, uJsonUtils, uErrorMiddleware, uJwtService;
 
 procedure AuthMiddleware(Req: THorseRequest; Res: THorseResponse; Next: TNextProc);
+procedure AuthOuIntegracaoMiddleware(Req: THorseRequest; Res: THorseResponse; Next: TNextProc);
 function ObterUsuarioAutenticado(Req: THorseRequest): TContextoUsuario;
 
 implementation
@@ -82,10 +83,17 @@ begin
   // AOwnsSession = True garante liberacao automatica ao fim da requisicao
   Req.Session(Contexto, True);
 
-  TLogger.Debug(Format('AuthMiddleware: usuario %d autenticado (loja=%d, perfil=%s).',
-    [Contexto.CodigoUsuario, Contexto.Loja, Contexto.Perfil]), CorrelationId);
+  TLogger.Debug(Format('AuthMiddleware: usuario %d autenticado (loja=%d, perfil=%s).',[Contexto.CodigoUsuario, Contexto.Loja, Contexto.Perfil]), CorrelationId);
 
   Next;
+end;
+
+procedure AuthOuIntegracaoMiddleware(Req: THorseRequest; Res: THorseResponse; Next: TNextProc);
+begin
+  if Trim(Req.Headers['X-Integracao-Key']) <> '' then
+    Next
+  else
+    AuthMiddleware(Req, Res, Next);
 end;
 
 end.

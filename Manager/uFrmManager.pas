@@ -6,7 +6,11 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
-  ComCtrls, Menus, IniFiles, LCLIntf, uServicoControle;
+  ComCtrls, Menus, IniFiles, LCLIntf, Clipbrd, uServicoControle,
+  unt_nortesys_theme, unt_nortesys_types, unt_nortesys_panel,
+  unt_nortesys_card, unt_nortesys_button, unt_nortesys_badge,
+  unt_nortesys_edit, unt_nortesys_password, unt_nortesys_combobox,
+  unt_nortesys_searchedit;
 
 const
   NOME_SERVICO = 'NortesysConferenciaService';
@@ -14,61 +18,71 @@ const
 
 type
   TFrmManager = class(TForm)
-    pnlTopo: TPanel;
-    lblTituloServico: TLabel;
-    lblStatusServico: TLabel;
-    btnInstalar: TButton;
-    btnDesinstalar: TButton;
-    btnIniciar: TButton;
-    btnParar: TButton;
-    btnReiniciar: TButton;
-    btnSwagger: TButton;
+    pnlTopo: TNortesysPanel;
+    btnInstalar: TNortesysButton;
+    btnDesinstalar: TNortesysButton;
+    btnIniciar: TNortesysButton;
+    btnParar: TNortesysButton;
+    btnReiniciar: TNortesysButton;
+    pnlSepTopo: TPanel;
+    btnSwagger: TNortesysButton;
+    badgeStatusServico: TNortesysBadge;
+
     pgPrincipal: TPageControl;
     tsConfig: TTabSheet;
-    tsLogs: TTabSheet;
-    lblArquivoIni: TLabel;
     sbConfig: TScrollBox;
-    gbApi: TGroupBox;
+    gbApi: TNortesysCard;
     lblApiPorta: TLabel;
-    edtApiPorta: TEdit;
+    edtApiPorta: TNortesysEdit;
     lblApiAmbiente: TLabel;
-    cbApiAmbiente: TComboBox;
-    gbBanco: TGroupBox;
-    lblBancoHost: TLabel;
-    edtBancoHost: TEdit;
-    lblBancoPorta: TLabel;
-    edtBancoPorta: TEdit;
-    lblBancoDatabase: TLabel;
-    edtBancoDatabase: TEdit;
-    lblBancoUsuario: TLabel;
-    edtBancoUsuario: TEdit;
-    lblBancoSenha: TLabel;
-    edtBancoSenha: TEdit;
-    chkMostrarSenha: TCheckBox;
-    lblBancoProtocolo: TLabel;
-    cbBancoProtocolo: TComboBox;
-    gbLog: TGroupBox;
+    cbApiAmbiente: TNortesysComboBox;
+    gbLog: TNortesysCard;
     chkLogAtivo: TCheckBox;
-    lblLogDiretorio: TLabel;
-    edtLogDiretorio: TEdit;
-    btnSelecionarLogDir: TButton;
     lblLogNivel: TLabel;
-    cbLogNivel: TComboBox;
-    gbJwt: TGroupBox;
+    cbLogNivel: TNortesysComboBox;
+    lblLogDiretorio: TLabel;
+    edtLogDiretorio: TNortesysEdit;
+    btnSelecionarLogDir: TNortesysButton;
+    gbBanco: TNortesysCard;
+    lblBancoHost: TLabel;
+    edtBancoHost: TNortesysEdit;
+    lblBancoPorta: TLabel;
+    edtBancoPorta: TNortesysEdit;
+    lblBancoDatabase: TLabel;
+    edtBancoDatabase: TNortesysEdit;
+    lblBancoProtocolo: TLabel;
+    cbBancoProtocolo: TNortesysComboBox;
+    lblBancoUsuario: TLabel;
+    edtBancoUsuario: TNortesysEdit;
+    lblBancoSenha: TLabel;
+    edtBancoSenha: TNortesysPassword;
+    gbJwt: TNortesysCard;
     lblJwtSegredo: TLabel;
-    edtJwtSegredo: TEdit;
-    pnlConfigBotoes: TPanel;
-    btnRecarregarIni: TButton;
-    btnSalvarIni: TButton;
-    btnSalvarEReiniciar: TButton;
-    pnlLogsTopo: TPanel;
-    lblArquivoLog: TLabel;
-    chkLogAoVivo: TCheckBox;
-    chkAutoScroll: TCheckBox;
-    btnAtualizarLog: TButton;
-    btnLimparLogTela: TButton;
-    btnAbrirPastaLogs: TButton;
+    edtJwtSegredo: TNortesysEdit;
+    btnCopiarJwt: TNortesysButton;
+    pnlArquivoIni: TNortesysPanel;
+    lblArquivoIni: TLabel;
+    pnlConfigBotoes: TNortesysPanel;
+    btnRecarregarIni: TNortesysButton;
+    btnSalvarIni: TNortesysButton;
+    btnSalvarEReiniciar: TNortesysButton;
+
+    tsLogs: TTabSheet;
+    pnlLogsTopo: TNortesysPanel;
+    edtFiltroLog: TNortesysSearchEdit;
+    lblNivelFiltro: TLabel;
+    cbFiltroNivelLog: TNortesysComboBox;
+    btnPausarStream: TNortesysButton;
+    btnLimparLogTela: TNortesysButton;
+    btnCopiarLogs: TNortesysButton;
+    btnAbrirPastaLogs: TNortesysButton;
+    pnlLogContainer: TNortesysPanel;
     memLogs: TMemo;
+    pnlLogsRodape: TNortesysPanel;
+    lblArquivoLog: TLabel;
+    chkAutoScroll: TCheckBox;
+    btnAtualizarLog: TNortesysButton;
+
     dlgPasta: TSelectDirectoryDialog;
     TrayIcon: TTrayIcon;
     pmTray: TPopupMenu;
@@ -81,7 +95,9 @@ type
     miSair: TMenuItem;
     tmrStatus: TTimer;
     tmrLogs: TTimer;
+
     procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure TrayIconDblClick(Sender: TObject);
     procedure miAbrirClick(Sender: TObject);
@@ -95,14 +111,18 @@ type
     procedure btnPararClick(Sender: TObject);
     procedure btnReiniciarClick(Sender: TObject);
     procedure btnSwaggerClick(Sender: TObject);
-    procedure chkMostrarSenhaChange(Sender: TObject);
     procedure btnSelecionarLogDirClick(Sender: TObject);
+    procedure btnCopiarJwtClick(Sender: TObject);
     procedure btnRecarregarIniClick(Sender: TObject);
     procedure btnSalvarIniClick(Sender: TObject);
     procedure btnSalvarEReiniciarClick(Sender: TObject);
+    procedure btnPausarStreamClick(Sender: TObject);
     procedure btnAtualizarLogClick(Sender: TObject);
     procedure btnLimparLogTelaClick(Sender: TObject);
+    procedure btnCopiarLogsClick(Sender: TObject);
     procedure btnAbrirPastaLogsClick(Sender: TObject);
+    procedure FiltroLogChanged(Sender: TObject);
+    procedure edtFiltroLogSearch(Sender: TObject; const AText: string);
     procedure tmrStatusTimer(Sender: TObject);
     procedure tmrLogsTimer(Sender: TObject);
   private
@@ -112,12 +132,15 @@ type
     FUltimaPosicaoLog: Int64;
     FEncerrandoApp: Boolean;
     FAvisoTrayExibido: Boolean;
+    FLogAoVivo: Boolean;
+    FLogLinhas: TStringList;
     procedure CarregarIni;
     function SalvarIni: Boolean;
     procedure AtualizarStatusServico;
     function ResolverDiretorioLogs: string;
     function ObterArquivoLogHoje: string;
     procedure LerNovosLogs(ARecarregarTudo: Boolean = False);
+    procedure AplicarFiltroLogs;
     procedure ExecutarAcaoServico(const AComando, AParametros, ADescricao: string);
     procedure ReiniciarServico;
   public
@@ -132,6 +155,12 @@ implementation
 
 procedure TFrmManager.FormCreate(Sender: TObject);
 begin
+  BorderStyle := bsSingle;
+  BorderIcons := [biSystemMenu, biMinimize];
+
+  FLogLinhas := TStringList.Create;
+  FLogAoVivo := True;
+
   FDiretorioBase := IncludeTrailingPathDelimiter(ExtractFilePath(ExpandFileName(ParamStr(0))));
   FCaminhoIni := FDiretorioBase + 'Config.ini';
   if (not FileExists(FCaminhoIni)) and
@@ -151,6 +180,11 @@ begin
   CarregarIni;
   AtualizarStatusServico;
   LerNovosLogs(True);
+end;
+
+procedure TFrmManager.FormDestroy(Sender: TObject);
+begin
+  FreeAndNil(FLogLinhas);
 end;
 
 procedure TFrmManager.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -290,15 +324,32 @@ var
   Estado: TEstadoServico;
 begin
   Estado := ConsultarEstadoServico(NOME_SERVICO);
-  lblStatusServico.Caption := DescricaoEstadoServico(Estado);
+  badgeStatusServico.Caption := 'Servico Windows: ' + DescricaoEstadoServico(Estado);
 
   case Estado of
-    esRodando:      lblStatusServico.Font.Color := clGreen;
-    esParado:       lblStatusServico.Font.Color := clMaroon;
+    esRodando:
+      begin
+        badgeStatusServico.BackgroundColor := NORTESYS_VERDE_CLARO;
+        badgeStatusServico.TextColor := NORTESYS_SUCESSO;
+        badgeStatusServico.BorderColor := TColor($00B7DFC8);
+      end;
+    esParado:
+      begin
+        badgeStatusServico.BackgroundColor := TColor($00ECECFF);
+        badgeStatusServico.TextColor := NORTESYS_ERRO;
+        badgeStatusServico.BorderColor := TColor($00C8C8F5);
+      end;
     esIniciando,
-    esParando:      lblStatusServico.Font.Color := clOlive;
+    esParando:
+      begin
+        badgeStatusServico.BackgroundColor := TColor($00DCF5FF);
+        badgeStatusServico.TextColor := TColor($00006699);
+        badgeStatusServico.BorderColor := TColor($0099D6F5);
+      end;
   else
-    lblStatusServico.Font.Color := clGrayText;
+    badgeStatusServico.BackgroundColor := TColor($00EFEFEF);
+    badgeStatusServico.TextColor := NORTESYS_TEXTO_SECUNDARIO;
+    badgeStatusServico.BorderColor := NORTESYS_BORDA;
   end;
 
   btnInstalar.Enabled := Estado = esNaoInstalado;
@@ -407,19 +458,17 @@ begin
   OpenURL('http://localhost:' + IntToStr(Porta) + '/swagger');
 end;
 
-procedure TFrmManager.chkMostrarSenhaChange(Sender: TObject);
-begin
-  if chkMostrarSenha.Checked then
-    edtBancoSenha.PasswordChar := #0
-  else
-    edtBancoSenha.PasswordChar := '*';
-end;
-
 procedure TFrmManager.btnSelecionarLogDirClick(Sender: TObject);
 begin
   dlgPasta.InitialDir := ResolverDiretorioLogs;
   if dlgPasta.Execute then
     edtLogDiretorio.Text := dlgPasta.FileName;
+end;
+
+procedure TFrmManager.btnCopiarJwtClick(Sender: TObject);
+begin
+  if edtJwtSegredo.Text <> '' then
+    Clipboard.AsText := edtJwtSegredo.Text;
 end;
 
 procedure TFrmManager.btnRecarregarIniClick(Sender: TObject);
@@ -464,20 +513,64 @@ begin
     'api_' + FormatDateTime('yyyymmdd', Now) + '.log';
 end;
 
+procedure TFrmManager.AplicarFiltroLogs;
+var
+  I: Integer;
+  Termo, Nivel, Linha, LinhaUpper: string;
+  Filtrado: TStringList;
+begin
+  Termo := UpperCase(Trim(edtFiltroLog.Text));
+  Nivel := UpperCase(Trim(cbFiltroNivelLog.Text));
+
+  memLogs.Lines.BeginUpdate;
+  try
+    if (Termo = '') and ((Nivel = '') or (Nivel = 'TODOS')) then
+    begin
+      memLogs.Lines.Assign(FLogLinhas);
+    end
+    else
+    begin
+      Filtrado := TStringList.Create;
+      try
+        for I := 0 to FLogLinhas.Count - 1 do
+        begin
+          Linha := FLogLinhas[I];
+          LinhaUpper := UpperCase(Linha);
+          if ((Nivel = '') or (Nivel = 'TODOS') or (Pos(Nivel, LinhaUpper) > 0)) and
+             ((Termo = '') or (Pos(Termo, LinhaUpper) > 0)) then
+            Filtrado.Add(Linha);
+        end;
+        memLogs.Lines.Assign(Filtrado);
+      finally
+        Filtrado.Free;
+      end;
+    end;
+
+    if chkAutoScroll.Checked then
+    begin
+      memLogs.SelStart := Length(memLogs.Text);
+      memLogs.SelLength := 0;
+    end;
+  finally
+    memLogs.Lines.EndUpdate;
+  end;
+end;
+
 procedure TFrmManager.LerNovosLogs(ARecarregarTudo: Boolean);
 var
   ArquivoLog: string;
   FS: TFileStream;
   Tamanho, QtdLer: Int64;
   Buffer: RawByteString;
-  Texto: string;
+  NovasLinhas: TStringList;
 begin
   ArquivoLog := ObterArquivoLogHoje;
   if ArquivoLog <> FUltimoArquivoLog then
   begin
     FUltimoArquivoLog := ArquivoLog;
     FUltimaPosicaoLog := 0;
-    lblArquivoLog.Caption := 'Log: ' + ArquivoLog;
+    lblArquivoLog.Caption := 'Diretorio de logs: ' + ArquivoLog;
+    FLogLinhas.Clear;
     memLogs.Clear;
   end;
 
@@ -491,6 +584,7 @@ begin
       if ARecarregarTudo or (Tamanho < FUltimaPosicaoLog) then
       begin
         FUltimaPosicaoLog := 0;
+        FLogLinhas.Clear;
         memLogs.Clear;
       end;
 
@@ -503,18 +597,15 @@ begin
           FS.ReadBuffer(Buffer[1], QtdLer);
         FUltimaPosicaoLog := Tamanho;
 
-        Texto := string(Buffer);
-        memLogs.Lines.BeginUpdate;
+        NovasLinhas := TStringList.Create;
         try
-          memLogs.Text := memLogs.Text + Texto;
-          if chkAutoScroll.Checked then
-          begin
-            memLogs.SelStart := Length(memLogs.Text);
-            memLogs.SelLength := 0;
-          end;
+          NovasLinhas.Text := string(Buffer);
+          FLogLinhas.AddStrings(NovasLinhas);
         finally
-          memLogs.Lines.EndUpdate;
+          NovasLinhas.Free;
         end;
+
+        AplicarFiltroLogs;
       end;
     finally
       FS.Free;
@@ -524,6 +615,15 @@ begin
   end;
 end;
 
+procedure TFrmManager.btnPausarStreamClick(Sender: TObject);
+begin
+  FLogAoVivo := not FLogAoVivo;
+  if FLogAoVivo then
+    btnPausarStream.Caption := 'Pausar stream'
+  else
+    btnPausarStream.Caption := 'Retomar stream';
+end;
+
 procedure TFrmManager.btnAtualizarLogClick(Sender: TObject);
 begin
   LerNovosLogs(False);
@@ -531,7 +631,14 @@ end;
 
 procedure TFrmManager.btnLimparLogTelaClick(Sender: TObject);
 begin
+  FLogLinhas.Clear;
   memLogs.Clear;
+end;
+
+procedure TFrmManager.btnCopiarLogsClick(Sender: TObject);
+begin
+  if memLogs.Text <> '' then
+    Clipboard.AsText := memLogs.Text;
 end;
 
 procedure TFrmManager.btnAbrirPastaLogsClick(Sender: TObject);
@@ -543,6 +650,16 @@ begin
   OpenDocument(DirLogs);
 end;
 
+procedure TFrmManager.FiltroLogChanged(Sender: TObject);
+begin
+  AplicarFiltroLogs;
+end;
+
+procedure TFrmManager.edtFiltroLogSearch(Sender: TObject; const AText: string);
+begin
+  AplicarFiltroLogs;
+end;
+
 procedure TFrmManager.tmrStatusTimer(Sender: TObject);
 begin
   AtualizarStatusServico;
@@ -550,7 +667,7 @@ end;
 
 procedure TFrmManager.tmrLogsTimer(Sender: TObject);
 begin
-  if chkLogAoVivo.Checked and Visible and (pgPrincipal.ActivePage = tsLogs) then
+  if FLogAoVivo and Visible and (pgPrincipal.ActivePage = tsLogs) then
     LerNovosLogs(False);
 end;
 
